@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-11-12
-verified-by: KIT-SURFACE-FREEZE 结案（`api-surface.txt` 进文档地图与变更触发表）；此前 KT-02 结案（版本纪律三件套进导航与变更触发表）
+last-verified: 2026-11-30
+verified-by: 2026-11-30 文档复核（新增 v2 目标指针 / 目标增量节与本次治理修复；仅文档复核，未重验代码现状）；此前：KIT-SURFACE-FREEZE 结案（`api-surface.txt` 进文档地图与变更触发表）；此前 KT-02 结案（版本纪律三件套进导航与变更触发表）
 ---
 
 # 文档导航 — tellurion-kit
