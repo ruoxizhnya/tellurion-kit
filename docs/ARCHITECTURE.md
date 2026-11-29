@@ -84,3 +84,11 @@ contracts / core / agent / 各服务（都可以直接 require kit）
 | S2.6（KT-09） | `auth.IssueServiceToken` 服务账号 access token，打 `v0.1.2` | ✅ 本仓完成（2026-10-25） |
 | S3（KT-10） | 二期切包前置：`statistics.LogReturns` / `AnnualizeVolatility`、`httpserver.IsLoopbackRemoteAddr`，打 `v0.1.3` | ✅ 本仓完成（2026-10-25）；`LoopbackOnly` gin 中间件留 core |
 | QT-17 | agent 用 `kit/db` 自建 `ai.*` | ⬜ |
+
+## 9. v2.0 目标增量（目标，非现状）
+
+> 本节只记**本仓在 v2.0 中会多做什么**，是目标而非现状；现行行为以上文与三份契约为准。v2.0 的唯一目标真相在 `tellurion-docs:docs/design/v2-0-target-architecture.md`，本仓不复制其正文；施工只认 `tellurion:docs/TASKS.md` 的工单，所需 ADR 未 `Accepted` 前不得当成已批准，未触发不建设。（2026-11-30 增补）
+
+- **本仓增量**：**无 v2.0 目标增量**；继续零业务概念。
+- **门禁关联**：无。
+- **不变边界**：不加业务概念、不加表结构，不因 v2.0 放宽依赖规则。
