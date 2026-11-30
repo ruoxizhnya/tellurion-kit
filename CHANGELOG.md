@@ -8,7 +8,25 @@
 
 ## [Unreleased]
 
-（暂无）
+### 新增（MINOR：服务令牌的 capability 声明，I-V02.P1）
+
+- **V-02.P1 / E-V02-1（2026-12-01）**：`auth` 包新增 capability 机制——服务令牌除了「是谁」（role）
+  还能声明「能做什么」，这是控制面 / 执行面唯一的权限边界。
+  - 新导出：`Capability`（`CapDataRead` / `CapDataWrite` / `CapRunRead` / `CapRunExecute` / `CapAuditWrite`）、
+    `Capability.Valid()`、`KnownCapabilities()`、
+    `(*TokenService).IssueServiceTokenWithCapabilities(string, string, time.Duration, []Capability) (string, error)`、
+    `(*TokenService).ParseServiceToken(string) (*Claims, error)`；
+    `Claims` 增 `Capabilities []Capability`（`omitempty`，线形状是 `"capabilities":["run:execute","data:read"]`）。
+  - 白名单是**闭集**，逐字匹配：无声明 / 声明为空 / 声明不在白名单 一律拒绝（`ErrMissingCapabilities` /
+    `ErrUnknownCapability`），签发与校验两端都拒，绝不默认放行。
+  - **破坏性（老令牌 → 新令牌）**：`ParseServiceToken` 拒绝 V-02 之前签发的、不带 `capabilities` claim 的
+    服务令牌。`IssueServiceToken` 保留原签名（只用于仍在走通用 `Parse` 的调用方），新代码必须用
+    `IssueServiceTokenWithCapabilities` 重新签发。**谁被迫改代码**：core 的 `cmd/analysis` 路由策略与各服务
+    的服务账号签发脚本要在升级 kit 后重新签发令牌，否则服务间调用在 `ParseServiceToken` 处 401。
+  - 验收：`go test ./auth -run TestServiceToken -v`（8 个子用例：无声明被拒 / 空声明被拒 / 签发端越权被拒 /
+    签发端空声明被拒 / 校验端越权被拒 / 合法能力通过 / 白名单精确匹配 / 签名过期 kind 行为不变）。
+  - 破坏验证：去掉 `ParseServiceToken` 里「无声明即拒」那一段 ⇒ `TestServiceToken` 红；逐字节还原
+    （SHA256 一致）后复绿。基线：`docs/api-surface.txt` 随本条 `-update`（273 → 285 行指纹）。
 
 ## [v0.5.0] - 2026-11-12
 

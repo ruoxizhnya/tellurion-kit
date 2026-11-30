@@ -33,6 +33,14 @@ type Claims struct {
 	Username string `json:"username"`
 	Role     string `json:"role"`
 	Kind     string `json:"kind"` // KindAccess | KindRefresh
+	// Capabilities is the explicit permission declaration of a service token
+	// (I-V02.P1). It is empty for user tokens, which carry a role instead.
+	//
+	// omitempty is deliberate: a token issued without capabilities must show
+	// *no claim at all* on the wire, so "declared nothing" and "declared
+	// nothing on purpose" cannot be told apart — both fail closed in
+	// ParseServiceToken.
+	Capabilities []Capability `json:"capabilities,omitempty"`
 	jwt.RegisteredClaims
 }
 

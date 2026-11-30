@@ -1,0 +1,91 @@
+# E-V02-1 / I-V02.P1 · 破坏验证日志（tellurion-kit）
+
+- 日期：2026-12-01
+- 判据测试：`go test ./auth -run TestServiceToken -v`
+- 落点：`auth/service_token.go`（能力声明 + 白名单 + 签发/校验）、`auth/claims.go`（`Claims.Capabilities`）、`auth/auth.go`（两个哨兵错误）
+
+## 1. 基线（未变异）
+
+```
+$ go build ./...                                   EXIT=0
+$ go vet ./...                                     EXIT=0
+$ go test ./... -count=1                           EXIT=0
+$ go test ./auth -run TestServiceToken -v          EXIT=0（8 个子用例全 PASS）
+$ go run ./tools/check_scope                       EXIT=0
+$ go run ./tools/check_release_matrix              EXIT=0
+$ go run ./tools/check_surface_freeze              EXIT=0（285 行指纹，基线同 285 行）
+```
+
+`auth/service_token.go` SHA256（基线）：
+
+```
+C4206E88B008CED6E522BF8C6AFB77D925D15C5531496D59831067F7C92D6FD9
+```
+
+## 2. 变异点（1 条：去掉「无声明即拒」）
+
+变异内容：删掉 `ParseServiceToken` 中的 fail-closed 分支
+
+```go
+if len(claims.Capabilities) == 0 {
+    return nil, fmt.Errorf("%w: ...", ErrMissingCapabilities, subject)
+}
+```
+
+即：无 capability 声明的令牌重新被「放行」（只剩白名单内的越权检查）。
+
+### 2.1 改坏后
+
+```
+$ go test ./auth -run TestServiceToken -count=1
+--- FAIL: TestServiceToken (0.00s)
+    --- FAIL: TestServiceToken/no_capability_declaration_is_rejected_(fail-closed) (0.00s)
+            Error: An error is expected but got nil.
+            Messages: a service token without a capability declaration must fail closed
+    --- FAIL: TestServiceToken/empty_capability_declaration_is_rejected (0.00s)
+            Error: Expected error with "auth: service token has no capability declaration" in chain but got nil.
+FAIL	github.com/ruoxizhnya/tellurion-kit/auth	0.067s
+MUTANT_EXIT=1
+```
+
+结论：改坏即红（EXIT=1），且红在**判据用例**上，不是其他用例连坐。
+
+### 2.2 逐字节还原后
+
+```
+$ (Get-FileHash auth/service_token.go -Algorithm SHA256).Hash
+C4206E88B008CED6E522BF8C6AFB77D925D15C5531496D59831067F7C92D6FD9   ← 与基线一致
+$ go test ./auth -run TestServiceToken -count=1
+ok  	github.com/ruoxizhnya/tellurion-kit/auth	0.092s
+RESTORE_EXIT=0
+```
+
+结论：SHA256 前后一致，复绿 EXIT=0。
+
+## 3. 覆盖率实测
+
+```
+$ go test ./... -count=1 -coverprofile=<profile>
+$ go tool cover -func=<profile> | tail -1
+total: (statements) 86.6%          # 门：81%（实测 86.4% − 5 点）
+auth 包：93.2%                      # 改动包 ≥ 门 81%
+```
+
+新增代码行（`go tool cover -func` 逐函数，改动文件 `auth/service_token.go`）：
+
+```
+auth/service_token.go:47  Valid                               100.0%
+auth/service_token.go:55  KnownCapabilities                   100.0%
+auth/service_token.go:85  IssueServiceToken                   100.0%
+auth/service_token.go:96  IssueServiceTokenWithCapabilities   100.0%
+auth/service_token.go:109 issueServiceToken                   100.0%
+auth/service_token.go:149 ParseServiceToken                   100.0%
+```
+
+新增/改动行覆盖 = 100%（目标 ≥ 90%）。
+
+## 4. 顺带确认的既有行为
+
+`TestServiceToken/signature_and_expiry_behaviour_is_unchanged` 钉住：坏签名 → `ErrInvalidToken`、过期 →
+`ErrInvalidToken`、refresh 半边 → `ErrInvalidToken`、禁用态（无 secret）→ `ErrInvalidToken`。既有 4 条
+`TestIssueServiceToken_*` 用例一条未改，仍全绿。

@@ -38,6 +38,12 @@ var (
 	ErrMissingIdentity     = errors.New("auth: refresh requires an identity loader")
 	ErrIdentityLoadFailed  = errors.New("auth: identity lookup failed")
 	ErrInvalidServiceToken = errors.New("auth: invalid service token parameters")
+	// ErrMissingCapabilities: 服务令牌没有 capability 声明（I-V02.P1）。
+	// 这是 fail-closed 的判据点 —— 无声明不等于「默认全权」，而是「不可用」。
+	ErrMissingCapabilities = errors.New("auth: service token has no capability declaration")
+	// ErrUnknownCapability: 声明的 capability 不在白名单枚举内（拼错、旧值、
+	// 或伪造者自己发明的权限）。拒绝而不是忽略，否则白名单只是文档。
+	ErrUnknownCapability = errors.New("auth: service token declares a capability outside the whitelist")
 )
 
 // Config is the static configuration for token issuance.

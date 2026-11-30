@@ -3,15 +3,24 @@ auth/(*TokenService).AccessTTL() time.Duration
 auth/(*TokenService).Enabled() bool
 auth/(*TokenService).IsPublicPath(string) bool
 auth/(*TokenService).IssueServiceToken(string, string, time.Duration) (string, error)
+auth/(*TokenService).IssueServiceTokenWithCapabilities(string, string, time.Duration, []Capability) (string, error)
 auth/(*TokenService).IssueTokens(int64, string, string) (string, string, error)
 auth/(*TokenService).Middleware() gin.HandlerFunc
 auth/(*TokenService).Parse(string) (*Claims, error)
 auth/(*TokenService).ParseRefresh(string) (*Claims, error)
+auth/(*TokenService).ParseServiceToken(string) (*Claims, error)
 auth/(*TokenService).PublicPaths() []string
 auth/(*TokenService).Refresh(context.Context, string, IdentityLoader) (string, string, error)
 auth/(*TokenService).RequireRole(...string) gin.HandlerFunc
 auth/BcryptCost = 12
-auth/Claims struct{Username string; Role string; Kind string; jwt.RegisteredClaims}
+auth/CapAuditWrite Capability
+auth/CapDataRead Capability
+auth/CapDataWrite Capability
+auth/CapRunExecute Capability
+auth/CapRunRead Capability
+auth/Capability string
+auth/Capability.Valid() bool
+auth/Claims struct{Username string; Role string; Kind string; Capabilities []Capability; jwt.RegisteredClaims}
 auth/ClaimsFromContext(*gin.Context) (*Claims, bool)
 auth/Config struct{JWTSecret []byte; AccessTokenTTL time.Duration; RefreshTokenTTL time.Duration; Issuer string; PublicPaths []string}
 auth/Config.WithDefaults() Config
@@ -22,15 +31,18 @@ auth/CtxUsername = "auth.username"
 auth/ErrIdentityLoadFailed = errors.New("auth: identity lookup failed")
 auth/ErrInvalidServiceToken = errors.New("auth: invalid service token parameters")
 auth/ErrInvalidToken = errors.New("auth: invalid or expired token")
+auth/ErrMissingCapabilities = errors.New("auth: service token has no capability declaration")
 auth/ErrMissingIdentity = errors.New("auth: refresh requires an identity loader")
 auth/ErrTokensDisabled = errors.New("auth: cannot issue tokens: JWT secret not configured")
 auth/ErrUnauthenticated = errors.New("auth: request has no authenticated user")
+auth/ErrUnknownCapability = errors.New("auth: service token declares a capability outside the whitelist")
 auth/ErrUserDisabled = errors.New("auth: user account is disabled")
 auth/HashPassword(string) (string, error)
 auth/Identity struct{ID int64; Username string; Role string; Disabled bool}
 auth/IdentityLoader func(context.Context, int64) (Identity, error)
 auth/KindAccess = "access"
 auth/KindRefresh = "refresh"
+auth/KnownCapabilities() []Capability
 auth/NewTokenService(Config) *TokenService
 auth/RequireRole(...string) gin.HandlerFunc
 auth/RoleFromContext(*gin.Context) (string, bool)
