@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-11-13
-verified-by: 2026-11-13 `KIT-COVERAGE-FLOOR` 收口 ✅——本机全量实测 **86.4%**，CI 门 = 实测 - 5 点 = **81%**（`go tool cover -func` 语句加权）；破坏验证：删 `tools/check_surface_freeze/main_test.go` ⇒ **77%** 门红 EXIT=1，还原 ⇒ 86.4% EXIT=0；`AGENTS.md` §2 已写明阈值与来源；原文与施工记录移入归档。此前：2026-11-13 五角审查档 4 立单（只立单不施工）——新立 `KIT-COVERAGE-FLOOR`；此前：2026-11-12 库存三单全部收口——KIT-DEP-SECURITY-BUMP（govulncheck EXIT=0 / 破坏验证真做真还原 / 发版 `v0.4.0`）、KIT-SURFACE-FREEZE（导出面基线 272 行 / 两向破坏验证 / CI 接线）、KIT-REQUESTID-STDLIB（stdlib 中间件 4 条单测 / 删透传即红 / 发版 `v0.5.0`）；同日台账卫生批次将三条原文逐字移入归档并补检索索引行；此前 2026-11-11 全面审查 W7 台账立单（A5 授权）——新立 3 条六字段单，证据坐标引 ODR-069/072（`tellurion-docs:docs/archive/odr/`）；`KIT-DEP-SECURITY-BUMP` 是 `tellurion:X-DEP-BUMP-CONSUMERS` 的前置
+last-verified: 2026-12-01
+verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-PROCESS-ESTIMATOR` 收口 ✅——`statistics/process`（`I-V06.P1/P2`：GBM/OU 闭式估计 + 诊断）落码，`TestParameterRecovery` / `TestDiagnostics` 真跑命中、全包覆盖 92.1%、四条破坏验证真做真还原；`I-V06.P3/P4/P5` 落点在 core 已登记为重开条件；原文与施工记录移入归档。此前：2026-11-13 `KIT-COVERAGE-FLOOR` 收口 ✅——本机全量实测 **86.4%**，CI 门 = 实测 - 5 点 = **81%**（`go tool cover -func` 语句加权）；破坏验证：删 `tools/check_surface_freeze/main_test.go` ⇒ **77%** 门红 EXIT=1，还原 ⇒ 86.4% EXIT=0；`AGENTS.md` §2 已写明阈值与来源；原文与施工记录移入归档。此前：2026-11-13 五角审查档 4 立单（只立单不施工）——新立 `KIT-COVERAGE-FLOOR`；此前：2026-11-12 库存三单全部收口——KIT-DEP-SECURITY-BUMP（govulncheck EXIT=0 / 破坏验证真做真还原 / 发版 `v0.4.0`）、KIT-SURFACE-FREEZE（导出面基线 272 行 / 两向破坏验证 / CI 接线）、KIT-REQUESTID-STDLIB（stdlib 中间件 4 条单测 / 删透传即红 / 发版 `v0.5.0`）；同日台账卫生批次将三条原文逐字移入归档并补检索索引行；此前 2026-11-11 全面审查 W7 台账立单（A5 授权）——新立 3 条六字段单，证据坐标引 ODR-069/072（`tellurion-docs:docs/archive/odr/`）；`KIT-DEP-SECURITY-BUMP` 是 `tellurion:X-DEP-BUMP-CONSUMERS` 的前置
 ---
 
 # TASKS — tellurion-kit 未完成项
@@ -17,6 +17,8 @@ verified-by: 2026-11-13 `KIT-COVERAGE-FLOOR` 收口 ✅——本机全量实测 
 #### 2026-11-30 v2.0 门禁：本仓不新立单（附理由）
 
 > 目标 §4 明写 `kit` **无 v2.0 目标增量**。本仓继续零业务概念、不加表结构、不因 v2.0 放宽依赖规则；门禁涉及的工具能力（沙箱、JWT、errors、decimal）只在消费方有真实需求时按痛点改，不预埋。
+>
+> **2026-12-01 订正**：`v2-0-implementation-design.md` §V-06 把 `I-V06.P1/P2` 的估计器落点定在本仓（W4 关键路径，analytics 两处已按 DAG 挂起等它），与「无 v2.0 增量」的旧口径冲突。以实现设计为准：本条收窄为「**除 §V-06 估计器外**无 v2.0 增量」，`statistics/process` 仍只收纯数值层，不放宽零业务概念与依赖规则。
 
 #### KIT-V2-W0-CAPABILITY · 服务令牌 capability 声明 [P0] ✅ 2026-12-01（`7c83567`）
 
@@ -28,6 +30,34 @@ verified-by: 2026-11-13 `KIT-COVERAGE-FLOOR` 收口 ✅——本机全量实测 
 - **实测**：`go build/vet/test ./... -count=1` 全 0；总覆盖 86.6%（门 81%），`auth` 93.2%；守卫 `check_scope` / `check_release_matrix` / `check_surface_freeze` 全 0。
 - **证据**：`reports/v2/E-V02-1/mutation-kit.log`（删「无声明即拒」分支 ⇒ exit 1，还原 SHA256 一致后 exit 0）。
 
+#### KIT-V2-W4-PROCESS-ESTIMATOR · 随机过程估计器 `statistics/process`（GBM/OU + 诊断）[P0] ✅ 2026-12-01（`364729d`）
+
+> **前提（2026-12-01）**：`tellurion-docs:docs/design/v2-0-implementation-design.md` §V-06 把 `I-V06.P1/P2` 的落点钉在
+> `kit:statistics/process/{gbm.go,ou.go,diagnostics.go}`，属 W4 串行组 ①；DAG 边为 `I-V06.P1/P2 → I-V08.P2` 与 `V-08.P3/P4 → I-V06.P3`。
+> analytics 的 `I-V14.P2`（GARCH/GJR）与 `E-V06-2`（校准报告）已按 DAG 挂起等本单，明确不自写第二份估计器。
+
+- **① 目标**：在 `statistics/process` 提供 GBM 与 OU 的参数估计与诊断，使下游能在**同一份口径**上做波动率路径生成、
+  均值回归过滤与稳定性研究；预估不出来的输入必须显式失败，不许给「看起来合理」的参数。
+- **② 上下文**：设计 §V-06 取证记录「kit `statistics` 只有 `basic/correlation/percentile/regression`，无 process 包」；
+  `I-V06.P3/P4/P5` 的消费点（`pkg/risk/regime.go` 接 OU、`pkg/backtest` 的 GBM 基准与估计器版本快照）在 core，不在本仓。
+- **③ 要求**：`FitGBM(prices, dt)` 用对数收益的闭式高斯 MLE（`σ=s/√dt`、`μ=mean/dt+σ²/2`）；`FitOU(series, dt)` 用 AR(1)
+  精确离散化反解（`θ=-ln b/dt`、`μ=a/(1-b)`、`σ=√(2θ·Var(e)/(1-b²))`）；`Diagnose()` 给逐参数 95% CI、残差 Ljung-Box、
+  分半稳定性并输出 `Usable`/`Reasons`；`dt` 与全部参数由调用方显式传入，**不内置年化窗口或交易日历**；结果全部
+  `float64`/`int` + JSON tag，供 analytics 直接消费（纯数值层，不含业务语义）。
+- **④ 约束与非目标**：不在本仓做 GARCH（归 analytics `I-V14.P2`）、不做 HMM（`I-V08.P2`）、不做 Hawkes（`V-07` ⏸）、
+  不碰 core / risk 的消费点、不碰 `internal/repoguard/**`；不引第三方数值库（闭式估计，无迭代求解器）。
+- **⑤ 验收**：`go test ./statistics/process -run TestParameterRecovery -v` 与 `-run TestDiagnostics -v`——两条用例都真跑命中
+  （已知参数序列估回容差内 / 误用序列判不可用），不是零匹配即绿；全包覆盖 92.1%；本仓 `go build ./... && go vet ./... && go test ./... -count=1`
+  全 0；`check_scope` / `check_release_matrix` / `check_surface_freeze` 全 0。
+- **⑥ 边界**：估计器口径归本仓（纯数值），分布层生成与报告归 analytics，消费点接线归 core；本单只落 kit 侧估计器与诊断。
+- **实测**：GBM 恢复 drift 0.495916（真值 0.5）/ volatility 0.994019（真值 1.0）；OU 恢复 θ 1.962329 / μ 1.002271 / σ 0.492223
+  （真值 2 / 1 / 0.5）；`TestDiagnostics` 5 个子场景覆盖「区间覆盖真值 / 把 OU 当 GBM 判不可用 / 前后半段回归速度不同判不稳定 /
+  半段压平判稳定性缺失 / 零值拟合不给假可用」；`docs/api-surface.txt` 285 → 300 行。
+- **破坏验证**（临时目录副本，不在共享工作树）：删 `σ²/2` 修正 ⇒ drift 恢复红（误差 0.498）；OU 方差改成 `√Var(e)` ⇒
+  波动率红（0.246 对 0.5）；Ljung-Box 恒过 ⇒ 误用用例红；稳定性恒过 ⇒ 突变用例红；逐字节还原后全绿。
+- **挂起 / 外仓项**：`I-V06.P3/P5`（core `pkg/risk/regime.go` 接 OU、失败标「不可用」）与 `I-V06.P4`（`pkg/backtest/provenance.go`
+  增估计器版本/窗口/参数）**不在本仓**，见 §二 跨仓指针的重开条件。
+
 
 ## 二、跨仓指针（不在本仓，勿双写）
 
@@ -35,6 +65,9 @@ verified-by: 2026-11-13 `KIT-COVERAGE-FLOOR` 收口 ✅——本机全量实测 
 |---|---|
 | 契约形状与版本纪律 | `tellurion-contracts:docs/TASKS.md` |
 | core 侧装配与鉴权消费 | `tellurion:docs/TASKS.md` |
+| `I-V06.P3/P5` 消费点（OU 接 `pkg/risk/regime.go`：均值回归过滤 + 失败标「不可用」，不得沿用旧值） | **落点在 core，不在本仓**：`tellurion:pkg/risk/{regime.go,regime_filter.go}`。重开条件：本仓发版含 `statistics/process` 的 MINOR 版本（当前在 `[Unreleased]`，未打 tag）且 core 升 pin 到该版本 |
+| `I-V06.P4` 版本与快照（`pkg/backtest/provenance.go` 增估计器版本 / 窗口 / 参数） | **落点在 core，不在本仓**：`tellurion:pkg/backtest/provenance.go`。重开条件同上（缺版本即拒绝晋级）；本仓只承诺估计器输出可被原样写进快照 |
+| `E-V06-2` 真实数据校准报告 | **落点在 analytics，不在本仓**：`tellurion-analytics:internal/analysis/process_calibration.go` + `reports/v2/E-V06-2/calibration.md`；重开条件 = 本仓估计器与诊断可用 + 有真实数据供给 |
 
 ## 维护本文件
 
