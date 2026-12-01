@@ -1,7 +1,7 @@
 ---
 status: active
 last-verified: 2026-12-01
-verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-PROCESS-ESTIMATOR` 收口 ✅——`statistics/process`（`I-V06.P1/P2`：GBM/OU 闭式估计 + 诊断）落码，`TestParameterRecovery` / `TestDiagnostics` 真跑命中、全包覆盖 92.1%、四条破坏验证真做真还原；`I-V06.P3/P4/P5` 落点在 core 已登记为重开条件；原文与施工记录移入归档。此前：2026-11-13 `KIT-COVERAGE-FLOOR` 收口 ✅——本机全量实测 **86.4%**，CI 门 = 实测 - 5 点 = **81%**（`go tool cover -func` 语句加权）；破坏验证：删 `tools/check_surface_freeze/main_test.go` ⇒ **77%** 门红 EXIT=1，还原 ⇒ 86.4% EXIT=0；`AGENTS.md` §2 已写明阈值与来源；原文与施工记录移入归档。此前：2026-11-13 五角审查档 4 立单（只立单不施工）——新立 `KIT-COVERAGE-FLOOR`；此前：2026-11-12 库存三单全部收口——KIT-DEP-SECURITY-BUMP（govulncheck EXIT=0 / 破坏验证真做真还原 / 发版 `v0.4.0`）、KIT-SURFACE-FREEZE（导出面基线 272 行 / 两向破坏验证 / CI 接线）、KIT-REQUESTID-STDLIB（stdlib 中间件 4 条单测 / 删透传即红 / 发版 `v0.5.0`）；同日台账卫生批次将三条原文逐字移入归档并补检索索引行；此前 2026-11-11 全面审查 W7 台账立单（A5 授权）——新立 3 条六字段单，证据坐标引 ODR-069/072（`tellurion-docs:docs/archive/odr/`）；`KIT-DEP-SECURITY-BUMP` 是 `tellurion:X-DEP-BUMP-CONSUMERS` 的前置
+verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-HMM-ESTIMATOR` 收口 ✅——`statistics/process/hmm.go`（`I-V08.P2/P6`：Baum-Welch + BIC 选状态数 + 因果滤波 + 滚动重估）落码，`TestHMMFit` / `TestHMMStability` 真跑命中、本包覆盖 89.7%、五条破坏验证真做真还原（`%TEMP%` 副本）、稳定性报告落 `reports/v2/E-V08-2/`；`I-V08.P1/P3/P4/P5` 落点在 core / analytics 已登记为重开条件。此前：2026-12-01 v2.0 W4 `KIT-V2-W4-PROCESS-ESTIMATOR` 收口 ✅——`statistics/process`（`I-V06.P1/P2`：GBM/OU 闭式估计 + 诊断）落码，`TestParameterRecovery` / `TestDiagnostics` 真跑命中、全包覆盖 92.1%、四条破坏验证真做真还原；`I-V06.P3/P4/P5` 落点在 core 已登记为重开条件；原文与施工记录移入归档。此前：2026-11-13 `KIT-COVERAGE-FLOOR` 收口 ✅——本机全量实测 **86.4%**，CI 门 = 实测 - 5 点 = **81%**（`go tool cover -func` 语句加权）；破坏验证：删 `tools/check_surface_freeze/main_test.go` ⇒ **77%** 门红 EXIT=1，还原 ⇒ 86.4% EXIT=0；`AGENTS.md` §2 已写明阈值与来源；原文与施工记录移入归档。此前：2026-11-13 五角审查档 4 立单（只立单不施工）——新立 `KIT-COVERAGE-FLOOR`；此前：2026-11-12 库存三单全部收口——KIT-DEP-SECURITY-BUMP（govulncheck EXIT=0 / 破坏验证真做真还原 / 发版 `v0.4.0`）、KIT-SURFACE-FREEZE（导出面基线 272 行 / 两向破坏验证 / CI 接线）、KIT-REQUESTID-STDLIB（stdlib 中间件 4 条单测 / 删透传即红 / 发版 `v0.5.0`）；同日台账卫生批次将三条原文逐字移入归档并补检索索引行；此前 2026-11-11 全面审查 W7 台账立单（A5 授权）——新立 3 条六字段单，证据坐标引 ODR-069/072（`tellurion-docs:docs/archive/odr/`）；`KIT-DEP-SECURITY-BUMP` 是 `tellurion:X-DEP-BUMP-CONSUMERS` 的前置
 ---
 
 # TASKS — tellurion-kit 未完成项
@@ -59,6 +59,35 @@ verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-PROCESS-ESTIMATOR` 收口 ✅——`s
 - **挂起 / 外仓项**：`I-V06.P3/P5`（core `pkg/risk/regime.go` 接 OU、失败标「不可用」）与 `I-V06.P4`（`pkg/backtest/provenance.go`
   增估计器版本/窗口/参数）**不在本仓**，见 §二 跨仓指针的重开条件。
 
+#### KIT-V2-W4-HMM-ESTIMATOR · HMM 估计器 `statistics/process/hmm.go`（离线估计 + 滚动重估）[P0] ✅ 2026-12-01（`0c6573e`）
+
+> **前提（2026-12-01）**：`tellurion-docs:docs/design/v2-0-implementation-design.md` §V-08 把 `I-V08.P2`（离线估计：
+> Baum-Welch、BIC、多起点）与 `I-V08.P6`（滚动重估 + 稳定性阈值）钉在 `kit:statistics/process/hmm.go`，属 W4；
+> DAG 边为 `I-V06.P1/P2 → I-V08.P2 → I-V08.P3/P4 → I-V06.P3`。core 的在线滤波与 analytics 的 `E-V08-3` 都在等这一份。
+
+- **① 目标**：在 `statistics/process` 提供高斯隐马尔可夫模型的历史窗估计、因果滤波与滚动重估稳定性判定，
+  使下游能在**同一份口径**上做状态推断；状态数必须由判据选出，估不出来 / 不收敛必须报错且**不返回参数**。
+- **② 上下文**：设计 §V-08 取证记录「`pkg/risk/regime.go` 是 MA+波动规则，无 HMM 估计与滤波；kit 无 HMM；
+  analytics 无 regime 研究文件」。`I-V08.P1/P3/P4` 的落点在 core `pkg/risk`，`P5` 在 analytics，均不在本仓。
+- **③ 要求**：`FitHMM(observations, asOf, HMMOptions)` 只读 `[asOf-Window, asOf)`；`Window` 无默认值；3 个确定性初值 +
+  BIC（`-2logL + k·ln n`）选状态数；对数域前向-后向、固定求和顺序、无 map、无随机数；`Filter` 只做前向因果滤波；
+  `HMMRollingStability` 以合并标准差 / 概率为单位判定均值与转移漂移；结果全部 `float64`/`int` + JSON tag。
+- **④ 约束与非目标**：不碰 core / analytics 的消费点（`pkg/risk/{regime.go,regime_filter.go,policy.go,manager.go}`、
+  `internal/analysis/regime_study.go`）、不碰 `internal/repoguard/**`、不引第三方数值库、不内置交易日历或重估频率默认口径。
+- **⑤ 验收**：`go test ./statistics/process -run TestHMMFit -v`（三档真值 -3/0/3 估回 -2.9603/-0.0140/3.0025，
+  标准差 0.4875/0.5105/0.5078，自转移 0.9845；BIC 在 1..5 中选出 3；高斯数据只选出 1 档；未来数据不改历史窗结论；
+  两次滤波逐位一致）与 `-run TestHMMStability -v`（稳定漂移 0.0366/0.0441 判可用；结构突变漂移 5.2278 判不可用）；
+  本包覆盖 89.7%、全仓 87.5%（门 81%）；`go build/vet/test ./... -count=1` 全 0；三条护栏全 0。
+- **⑥ 边界**：估计器与稳定性判据归本仓（纯数值），特征与在线推断归 core，OOS 增益与报告归 analytics；
+  本仓只保证输出可被原样消费，不解释结果、不带业务命名。
+- **实测**：`Selection` 候选 BIC 1/2/3/4/5 档 = 4422.91 / 2347.70 / 1571.79 / 1627.48 / 1693.09，选中 3 档；
+  `docs/api-surface.txt` 300 → 311 行；稳定性报告 `reports/v2/E-V08-2/stability.md`（`go run ./tools/hmm_stability_report` 重跑）。
+- **破坏验证**（`%TEMP%` 副本，不在共享工作树）：窗口终点改成 `len(observations)` ⇒ 历史窗用例红；滤波加入 backward
+  项 ⇒ 逐位一致用例红；丢掉 `converged` 判定 ⇒ 不收敛用例红；漂移阈值恒过 ⇒ 稳定性用例红；状态数判据写死 2 档 ⇒
+  参数恢复用例红。五条全 KILLED，`hmm.go` 还原后 SHA256 与基线一致；证据 `reports/v2/E-V08-2/mutation-kit.log`。
+- **发版**：`v0.7.0`（2026-12-01，annotated tag 打在 `main` 上并 push）；下游 core `I-V08.P3/P4` 与 analytics `E-V08-3` 的 pin 门槛自此为 `v0.7.0`。
+- **挂起 / 外仓项**：`I-V08.P1/P3/P4`（core）与 `P5`（analytics）**不在本仓**，见 §二 跨仓指针的重开条件。
+
 
 ## 二、跨仓指针（不在本仓，勿双写）
 
@@ -69,6 +98,10 @@ verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-PROCESS-ESTIMATOR` 收口 ✅——`s
 | `I-V06.P3/P5` 消费点（OU 接 `pkg/risk/regime.go`：均值回归过滤 + 失败标「不可用」，不得沿用旧值） | **落点在 core，不在本仓**：`tellurion:pkg/risk/{regime.go,regime_filter.go}`。重开条件：本仓已发版 `v0.6.0`（含 `statistics/process`，2026-12-01），core 升 pin 到 ≥ `v0.6.0` 即可开工 |
 | `I-V06.P4` 版本与快照（`pkg/backtest/provenance.go` 增估计器版本 / 窗口 / 参数） | **落点在 core，不在本仓**：`tellurion:pkg/backtest/provenance.go`。重开条件同上（缺版本即拒绝晋级）；本仓只承诺估计器输出可被原样写进快照 |
 | `E-V06-2` 真实数据校准报告 | **落点在 analytics，不在本仓**：`tellurion-analytics:internal/analysis/process_calibration.go` + `reports/v2/E-V06-2/calibration.md`；重开条件 = 本仓估计器与诊断可用 + 有真实数据供给 |
+| `I-V08.P1` 特征与因果标准化（`pkg/risk/regime.go` 特征改由 `pkg/feature` 提供，历史窗拟合） | **落点在 core，不在本仓**：`tellurion:pkg/risk/regime.go`。重开条件：本仓已发版 `v0.7.0`（HMM 估计器，2026-12-01），core 升 pin 到 ≥ `v0.7.0` 后开工；门禁 `go test ./pkg/risk -run TestRegimeFeaturesCausal -v` 未建前不得声称通过 |
+| `I-V08.P3` 在线推断（`pkg/risk/regime_filter.go` 新增文件，概率缺失回退规则基线） | **落点在 core，不在本仓**：`tellurion:pkg/risk/regime_filter.go`。重开条件同上；本仓只提供 `(HMMFit).Filter` 的因果前向结果，不做业务侧回退 |
+| `I-V08.P4` 消费（`pkg/risk/{policy,manager}.go` 接 regime → 参数包路由） | **落点在 core，不在本仓**：`tellurion:pkg/risk/{policy,manager}.go`。重开条件同上；路由失败默认防守包由 core 定 |
+| `I-V08.P5` OOS 验证（`internal/analysis/regime_study.go` 稳定性 / OOS 增量） | **落点在 analytics，不在本仓**：`tellurion-analytics:internal/analysis/regime_study.go` + `reports/v2/E-V08-3/regime-study.md`；重开条件 = 本仓 `v0.7.0` 的 `HMMRollingStability` 可被调用 + 有真实数据供给；无增益须记录并保留规则基线 |
 
 ## 维护本文件
 
