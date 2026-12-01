@@ -8,6 +8,54 @@
 
 ## [Unreleased]
 
+## [v0.7.0] - 2026-12-01
+
+### 新增（MINOR：HMM 隐马尔可夫估计与稳定性判定，I-V08.P2/P6）
+
+- **V-08.P2/P6 / E-V08-1、E-V08-2（2026-12-01）**：`statistics/process` 在既有 GBM/OU 之上补 HMM 切片——
+  `v2-0-implementation-design.md` §V-08 点名的 kit 侧落点（W4）。**只增不改**：GBM/OU 与诊断一行未动。
+  - 新导出：`FitHMM(observations [][]float64, asOf int, HMMOptions) (HMMFit, error)`、
+    `(HMMFit).Filter(observations [][]float64) (HMMFilterResult, error)`、
+    `HMMRollingStability(observations [][]float64, asOf int, HMMOptions, HMMRollingOptions) (HMMStability, error)`、
+    `HMMOptions` / `HMMFit` / `HMMCandidate` / `HMMFilterResult` / `HMMRollingOptions` / `HMMRefit` / `HMMStability`，
+    以及哨兵 `ErrNotConverged`（不收敛）。结果全是 `float64` / `int` + JSON tag，不含业务命名。
+  - **拟合只用历史窗**：`FitHMM` 只读 `observations[asOf-Window:asOf]`；`Window` **没有默认值**（不写即
+    `ErrInvalidInput`），`asOf` 必须显式给——「用到今天为止的数据」是调用方写下来的决定，不是库的隐式行为。
+    同 `asOf` 下往序列尾部追加未来观测，拟合结果**逐位不变**（`math.Float64bits` 比对，不是容差比对）。
+  - **确定性**：Baum-Welch 用 3 个**固定**初值网格（分位数 / 均值按合并标准差等距铺开），对数域前向-后向递推、
+    固定求和顺序、**无随机数、无 map 遍历**；两次拟合、两次滤波、重建模型后滤波都必须逐位一致。
+  - **状态数有判据**：对 1..`MaxStates`（默认 5、上限 10）每档做多起点拟合，按
+    `BIC = -2·logL + k·ln(n)`（`k = (K-1) + 2·K·d + K·(K-1)`）取最小；未收敛的档 BIC 记 `+Inf` 不参与比较。
+    `HMMFit.Selection` 把每档的候选与 BIC 一起返回，报告可直接引用。
+  - **失败一律不返回参数**：不收敛 ⇒ `ErrNotConverged`；状态占用低于 `MinOccupancy`（默认 2%）、某维无离散度、
+    两状态退化成同一高斯 ⇒ `ErrNotIdentified`；窗口短于 30 或长于 as-of 可见数据 ⇒ `ErrInsufficientData`。
+    返回的 `HMMFit` 是零值，不给「看起来合理」的数。
+  - **稳定性（防过拟合）**：`HMMRollingStability` 在 `asOf, asOf-Step, …` 上滚动重估，相邻两次比较
+    均值漂移（以新窗口合并标准差为单位，默认阈值 0.5）与转移漂移（概率单位，默认阈值 0.5），
+    状态数变化直接判不可用；超阈时 `Usable=false`，`Reasons` 写明哪一对窗口、超了多少。
+  - **谁该跟着动**：core 的 `I-V08.P3`（`pkg/risk/regime_filter.go` 在线滤波）与 `I-V08.P4`（regime 路由）
+    要消费 `FitHMM`，pin 必须 ≥ **`v0.7.0`**；analytics 的 `E-V08-3` 要复跑本仓稳定性判据，也须 ≥ `v0.7.0`。
+    只用 GBM/OU 的 `I-V06.P3/P4/P5` 停在 `v0.6.0` 即可；停在 `v0.6.0` 却调 `FitHMM` 会 `go build` 找不到符号。
+  - 验收：`go test ./statistics/process -run TestHMMFit -v`（三档真值 -3 / 0 / 3 估回 -2.9603 / -0.0140 / 3.0025，
+    标准差 0.4875 / 0.5105 / 0.5078，自转移 0.9845；BIC 在 1..5 中选出 3——1 档 4422.91、2 档 2347.70、3 档 1571.79、
+    4 档 1627.48、5 档 1693.09；高斯数据只选出 1 档；未来数据不改历史窗结论；两次滤波逐位一致）；
+    `-run TestHMMStability -v`（稳定数据漂移 0.0366 / 0.0441 判可用；均值整体平移后漂移 5.2278 判不可用）。
+    本包覆盖 89.7%，全仓 87.5%（门 81%）。
+  - 破坏验证（`%TEMP%` 副本内改坏→红→逐字节还原→绿，不在共享工作树）：窗口终点改成 `len(observations)`
+    ⇒ 历史窗用例红；滤波改成平滑 ⇒ 逐位一致用例红；丢掉 `converged` 判定 ⇒ 不收敛用例红；漂移阈值恒过 ⇒
+    稳定性用例红；状态数判据写死成 2 档 ⇒ 参数恢复用例红。五条全部 KILLED，`hmm.go` 还原后
+    SHA256 与基线一致（`72C1392…3A923`）。证据：`reports/v2/E-V08-2/mutation-kit.log`。
+  - 稳定性报告：`reports/v2/E-V08-2/stability.md`，由 `go run ./tools/hmm_stability_report` 现场生成
+    （数据是固定种子的合成序列——本仓不含行情数据；真实行情校准属 analytics 的 `E-V06-2`），
+    报告里写明数据、窗口、判据、阈值与两个场景的判定，并记录重估频率由调用方定（本仓不内置交易日历）。
+  - 基线：`docs/api-surface.txt` 随本条 `-update`（300 → 311 行指纹），`docs/SCOPE.md` §3 `statistics` 行、
+    `docs/api-schema.md` §1/§2、`docs/ARCHITECTURE.md` §8/§9 同步。
+  - 未覆盖（如实登记，落点不在本仓）：`I-V08.P1` 特征与因果标准化在 core `pkg/risk/regime.go`；
+    `P3` 在线推断在 core `pkg/risk/regime_filter.go`；`P4` 消费在 core `pkg/risk/{policy,manager}.go`；
+    `P5` OOS 验证在 analytics `internal/analysis/regime_study.go`（产物 `reports/v2/E-V08-3/regime-study.md`）。
+    四条的重开条件 = 各自仓接入本版 `FitHMM` 并建出门禁（`TestRegimeFeaturesCausal` / `TestHMMFilter` /
+    `TestRegimeRouting` / E-V08-3 报告），本仓不为它们预埋代码。
+
 ## [v0.6.0] - 2026-12-01
 
 ### 新增（MINOR：服务令牌的 capability 声明，I-V02.P1）

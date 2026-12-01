@@ -287,12 +287,23 @@ statistics/process/Autocorrelation struct{Lags []int; Values []float64; Statisti
 statistics/process/Diagnostics struct{Usable bool; Reasons []string; Intervals []ParameterInterval; Autocorrelation Autocorrelation; Stability Stability}
 statistics/process/ErrInsufficientData = errors.New("process: insufficient observations")
 statistics/process/ErrInvalidInput = errors.New("process: invalid input")
+statistics/process/ErrNotConverged = errors.New("process: estimator did not converge")
 statistics/process/ErrNotIdentified = errors.New("process: parameters not identified")
 statistics/process/FitGBM([]float64, float64) (GBMFit, error)
+statistics/process/FitHMM([][]float64, int, HMMOptions) (HMMFit, error)
 statistics/process/FitOU([]float64, float64) (OUFit, error)
 statistics/process/GBMFit struct{Drift float64; Volatility float64; Dt float64; SampleSize int; LogLikelihood float64; returns []float64; meanReturn float64; stdDevReturn float64}
 statistics/process/GBMFit.Diagnose() Diagnostics
 statistics/process/GBMFit.Residuals() []float64
+statistics/process/HMMCandidate struct{States int; LogLikelihood float64; BIC float64; Iterations int; Restart int; Converged bool}
+statistics/process/HMMFilterResult struct{States int; Dimensions int; Observations int; Filtered [][]float64; LogLikelihood float64}
+statistics/process/HMMFit struct{States int; Dimensions int; Weights []float64; Means [][]float64; Variances [][]float64; Transitions [][]float64; LogLikelihood float64; BIC float64; Iterations int; Restart int; Window int; WindowStart int; AsOf int; SampleSize int; PooledStdDev []float64; Selection []HMMCandidate}
+statistics/process/HMMFit.Filter([][]float64) (HMMFilterResult, error)
+statistics/process/HMMOptions struct{States int; MaxStates int; Window int; MaxIterations int; Tolerance float64; Restarts int; MinOccupancy float64}
+statistics/process/HMMRefit struct{WindowStart int; WindowEnd int; States int; LogLikelihood float64; Means [][]float64; Transitions [][]float64}
+statistics/process/HMMRollingOptions struct{Window int; Step int; MeanDriftThreshold float64; TransitionDriftThreshold float64}
+statistics/process/HMMRollingStability([][]float64, int, HMMOptions, HMMRollingOptions) (HMMStability, error)
+statistics/process/HMMStability struct{Usable bool; Reasons []string; Refits []HMMRefit; MeanDrift float64; TransitionDrift float64; MeanDriftThreshold float64; TransitionDriftThreshold float64; DriftWindowStart int}
 statistics/process/OUFit struct{MeanReversion float64; LongRunMean float64; Volatility float64; Dt float64; SampleSize int; LogLikelihood float64; series []float64; ols ar1Fit}
 statistics/process/OUFit.Diagnose() Diagnostics
 statistics/process/OUFit.Residuals() []float64

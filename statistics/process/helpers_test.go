@@ -96,3 +96,100 @@ func contains(s, sub string) bool {
 	}
 	return false
 }
+
+// simulateHMMSeries 用固定种子的 PCG 生成隐状态高斯序列：
+// 初始状态固定为 0，之后按 transitions 的行概率切换，再按该状态的均值 / 标准差抽样。
+// 种子固定 ⇒ 用例可复现；这里不测「随机性」，只测估计器能否把已知参数估回来。
+func simulateHMMSeries(seed uint64, steps int, means, stdDevs []float64, transitions [][]float64) []float64 {
+	rng := rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15))
+	series := make([]float64, steps)
+	state := 0
+	for t := 0; t < steps; t++ {
+		if t > 0 {
+			draw := rng.Float64()
+			cumulative := 0.0
+			next := state
+			for j, p := range transitions[state] {
+				cumulative += p
+				next = j
+				if draw < cumulative {
+					break
+				}
+			}
+			state = next
+		}
+		series[t] = means[state] + stdDevs[state]*rng.NormFloat64()
+	}
+	return series
+}
+
+// hmmColumns 把若干等长一元序列拼成观测矩阵（行 = 观测，列 = 维度）。
+func hmmColumns(series ...[]float64) [][]float64 {
+	rows := len(series[0])
+	out := make([][]float64, rows)
+	for i := 0; i < rows; i++ {
+		row := make([]float64, len(series))
+		for d, column := range series {
+			row[d] = column[i]
+		}
+		out[i] = row
+	}
+	return out
+}
+
+// assertSameFloatBits 断言两个浮点序列逐位一致（NaN 也按位比较）。
+func assertSameFloatBits(t *testing.T, what string, want, got []float64) {
+	t.Helper()
+	if len(want) != len(got) {
+		t.Fatalf("%s 长度不一致：want %d，got %d", what, len(want), len(got))
+	}
+	for i := range want {
+		if math.Float64bits(want[i]) != math.Float64bits(got[i]) {
+			t.Fatalf("%s[%d] 不是逐位一致：want %v (bits %016x)，got %v (bits %016x)",
+				what, i, want[i], math.Float64bits(want[i]), got[i], math.Float64bits(got[i]))
+		}
+	}
+}
+
+// assertSameHMMFit 断言两个拟合逐位一致：同历史窗、同参数、同代码路径必须给出同一组比特。
+func assertSameHMMFit(t *testing.T, want, got process.HMMFit) {
+	t.Helper()
+	integers := []struct {
+		name      string
+		want, got int
+	}{
+		{"States", want.States, got.States},
+		{"Dimensions", want.Dimensions, got.Dimensions},
+		{"Iterations", want.Iterations, got.Iterations},
+		{"Restart", want.Restart, got.Restart},
+		{"Window", want.Window, got.Window},
+		{"WindowStart", want.WindowStart, got.WindowStart},
+		{"AsOf", want.AsOf, got.AsOf},
+		{"SampleSize", want.SampleSize, got.SampleSize},
+	}
+	for _, item := range integers {
+		if item.want != item.got {
+			t.Fatalf("%s 不一致：want %d，got %d", item.name, item.want, item.got)
+		}
+	}
+	assertSameFloatBits(t, "Weights", want.Weights, got.Weights)
+	assertSameFloatBits(t, "LogLikelihood", []float64{want.LogLikelihood}, []float64{got.LogLikelihood})
+	assertSameFloatBits(t, "BIC", []float64{want.BIC}, []float64{got.BIC})
+	assertSameFloatBits(t, "PooledStdDev", want.PooledStdDev, got.PooledStdDev)
+	for j := range want.Means {
+		assertSameFloatBits(t, "Means 行", want.Means[j], got.Means[j])
+		assertSameFloatBits(t, "Variances 行", want.Variances[j], got.Variances[j])
+		assertSameFloatBits(t, "Transitions 行", want.Transitions[j], got.Transitions[j])
+	}
+	if len(want.Selection) != len(got.Selection) {
+		t.Fatalf("Selection 长度不一致：want %d，got %d", len(want.Selection), len(got.Selection))
+	}
+	for i := range want.Selection {
+		a, b := want.Selection[i], got.Selection[i]
+		if a.States != b.States || a.Iterations != b.Iterations || a.Restart != b.Restart || a.Converged != b.Converged {
+			t.Fatalf("Selection[%d] 元数据不一致：want %+v，got %+v", i, a, b)
+		}
+		assertSameFloatBits(t, "Selection LogLikelihood", []float64{a.LogLikelihood}, []float64{b.LogLikelihood})
+		assertSameFloatBits(t, "Selection BIC", []float64{a.BIC}, []float64{b.BIC})
+	}
+}

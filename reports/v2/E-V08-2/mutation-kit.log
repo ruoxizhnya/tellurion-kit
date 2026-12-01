@@ -1,0 +1,66 @@
+# E-V08-2 / I-V08.P2+P6 · 破坏验证日志（tellurion-kit）
+
+- 日期：2026-12-01
+- 判据测试：`go test ./statistics/process -run TestHMM -count=1`
+- 落点：`statistics/process/hmm.go`（Baum-Welch 估计、BIC 选状态数、因果滤波、滚动重估）
+- 做法：把整个仓复制到 `%TEMP%\kit-hmm-mutation-<时间戳>`（排除 `.git`），**只在副本里改坏**；
+  每条变异跑完即用原始副本逐字节还原（SHA256 比对），共享工作树一次都没被改动。
+
+## 1. 基线（未变异）
+
+```
+$ go test ./statistics/process -run TestHMM -count=1    EXIT=0
+```
+
+`statistics/process/hmm.go` SHA256（基线）：
+
+```
+72C1392296926ECCE0D961326229B66192228F0C21852590647726A39357A923
+```
+
+## 2. 变异点与结果
+
+| # | 变异内容 | 判据测试 | 结果 |
+|---|---|---|---|
+| A | 拟合窗口终点改成 `len(observations)`——把 as-of 之后的未来观测也算进来 | `TestHMMFitHistoricalWindowOnly` | KILLED（红） |
+| B | `Filter` 里加入 backward 项——把因果滤波改成平滑 | `TestHMMFitFilterBitIdentical` | KILLED（红） |
+| C | 候选选择丢掉 `converged` 判定——不收敛也返回参数 | `TestHMMFitErrors` | KILLED（红） |
+| D | 均值漂移判据改成 `false && …`——阈值恒过 | `TestHMMStability` | KILLED（红） |
+| E | 状态数判据写死成「只认 2 档」——BIC 被绕过 | `TestHMMFitRecoversStates` | KILLED（红） |
+
+命令与退出码（副本内逐条执行，每条跑完立即还原）：
+
+```
+[A] go test ./statistics/process -run TestHMMFitHistoricalWindowOnly -count=1   EXIT=1
+[B] go test ./statistics/process -run TestHMMFitFilterBitIdentical     -count=1   EXIT=1
+[C] go test ./statistics/process -run TestHMMFitErrors                  -count=1   EXIT=1
+[D] go test ./statistics/process -run TestHMMStability                 -count=1   EXIT=1
+[E] go test ./statistics/process -run TestHMMFitRecoversStates          -count=1   EXIT=1
+```
+
+## 3. 还原
+
+每条变异后立即 `Copy-Item` 还原并核对 SHA256，五次全部等于基线：
+
+```
+restored SHA256=72C1392296926ECCE0D961326229B66192228F0C21852590647726A39357A923 identical=True  (×5)
+```
+
+还原后复跑判据：
+
+```
+$ go test ./statistics/process -run TestHMM -count=1    EXIT=0
+final SHA256=72C1392296926ECCE0D961326229B66192228F0C21852590647726A39357A923 identical=True
+```
+
+## 4. 结论
+
+五条变异全部打红，说明这些断言真的在判：
+
+- 「只用历史窗」不是口号——把窗口终点挪到序列尾部，`TestHMMFitHistoricalWindowOnly` 当场红；
+- 「两次滤波逐位一致」有判别力——把前向滤波换成平滑，前缀行与整段行不再逐位相同；
+- 「不收敛不返回参数」有判别力——丢掉 `converged` 判定后失败路径给出参数，用例红；
+- 「漂移超阈判不可用」有判别力——阈值恒过后结构突变场景被判可用，用例红；
+- 「状态数有判据」有判别力——把判据写死成 2 档后三档数据被误判，用例红。
+
+稳定性报告见同目录 `stability.md`（`go run ./tools/hmm_stability_report` 重跑）。

@@ -21,7 +21,7 @@ verified-by: 2026-12-01 复核（§2 包清单与内部边：新增 `statistics/
 ```
 
 十三包 QT-05-B 已全部落地（2026-10-22）；`auth/httpadapter` 子包由 KT-08 增加（2026-10-25）；
-`statistics/process` 子包由 v2.0 `I-V06.P1/P2` 增加（2026-12-01，GBM/OU 估计与诊断，随 `v0.6.0` 发版）。
+`statistics/process` 子包由 v2.0 `I-V06.P1/P2` 增加（2026-12-01，GBM/OU 估计与诊断，随 `v0.6.0` 发版），并由 `I-V08.P2/P6` 追加 HMM 估计与滚动重估（同日子包内扩容，随 `v0.7.0` 发版）。
 包间**只有六条**同仓内部边，实测（`grep -rn "ruoxizhnya/tellurion-kit/" --include="*.go"`，排除测试与 `tools/`）：
 
 ```
@@ -85,17 +85,21 @@ contracts / core / agent / 各服务（都可以直接 require kit）
 | S2.5（KT-08） | `auth` 的 net/http 适配 + 启动闸，打 `v0.1.1` | ✅ 本仓完成（2026-10-25） |
 | S2.6（KT-09） | `auth.IssueServiceToken` 服务账号 access token，打 `v0.1.2` | ✅ 本仓完成（2026-10-25） |
 | S3（KT-10） | 二期切包前置：`statistics.LogReturns` / `AnnualizeVolatility`、`httpserver.IsLoopbackRemoteAddr`，打 `v0.1.3` | ✅ 本仓完成（2026-10-25）；`LoopbackOnly` gin 中间件留 core |
-| W4（v2.0） | `statistics/process` 子包：GBM/OU 闭式估计 + 诊断（`I-V06.P1/P2`） | ✅ 落码并随 `v0.6.0` 发版（2026-12-01）；`I-V06.P3/P4/P5` 落点在 core，不在本仓 |
+| W4（v2.0） | `statistics/process` 子包：GBM/OU 闭式估计 + 诊断（`I-V06.P1/P2`）；HMM 离线估计 + 滚动重估（`I-V08.P2/P6`） | ✅ 落码：GBM/OU 随 `v0.6.0`、HMM 随 `v0.7.0` 发版（2026-12-01）；`I-V06.P3/P4/P5`、`I-V08.P1/P3/P4/P5` 落点在 core / analytics，不在本仓 |
 | QT-17 | agent 用 `kit/db` 自建 `ai.*` | ⬜ |
 
 ## 9. v2.0 目标增量（目标，非现状）
 
 > 本节只记**本仓在 v2.0 中会多做什么**，是目标而非现状；现行行为以上文与三份契约为准。v2.0 的唯一目标真相在 `tellurion-docs:docs/design/v2-0-target-architecture.md`，本仓不复制其正文；施工只认 `tellurion:docs/TASKS.md` 的工单，所需 ADR 未 `Accepted` 前不得当成已批准，未触发不建设。（2026-11-30 增补）
 
-- **本仓增量**：**一处，2026-12-01 补记**——`statistics/process`（GBM/OU 闭式估计 + 诊断，见 §8 的 W4 行）。
+- **本仓增量**：**两处**——`statistics/process`（GBM/OU 闭式估计 + 诊断，见 §8 的 W4 行，2026-12-01 补记），
+  以及同子包的 HMM 切片（`FitHMM` / `Filter` / `HMMRollingStability`，`I-V08.P2/P6`，2026-12-01 补记）。
   订正说明：`v2-0-target-architecture.md` §4 的「kit 无 v2.0 目标增量」写于实现设计定稿之前；后续
-  `v2-0-implementation-design.md` §V-06 把 `I-V06.P1/P2` 的落点明确定在本仓，故以实现设计为准。本条仍是纯数值层，
-  不含任何业务概念。
+  `v2-0-implementation-design.md` §V-06 / §V-08 把估计器腿明确定在本仓，故以实现设计为准。两条都仍是纯数值层，
+  不含任何业务概念：状态、均值、方差、转移概率是统计量，不是业务对象。
 - **门禁关联**：`E-V06-1`（参数恢复，`go test ./statistics/process -run TestParameterRecovery -v`）；
-  `E-V06-2`（真实数据校准报告）的落点在 analytics，本仓只提供被校准的估计器与诊断输出。
+  `E-V06-2`（真实数据校准报告）的落点在 analytics，本仓只提供被校准的估计器与诊断输出；
+  `E-V08-1` 的滤波复现（`-run TestHMMFit -v`）与 `E-V08-2` 的稳定性（`-run TestHMMStability -v`）在本仓有判据测试，
+  报告产物是 `reports/v2/E-V08-2/stability.md`（`go run ./tools/hmm_stability_report` 重跑）；
+  core 侧的 `TestRegimeFeaturesCausal` / `TestHMMFilter` 与 analytics 的 OOS 报告不在本仓，未建前不声称通过。
 - **不变边界**：不加业务概念、不加表结构，不因 v2.0 放宽依赖规则。

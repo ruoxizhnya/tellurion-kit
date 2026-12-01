@@ -18,6 +18,9 @@ var (
 	// ErrNotIdentified reports a well-formed sample from which the requested
 	// parameters cannot be recovered (no dispersion, unit root, explosive).
 	ErrNotIdentified = errors.New("process: parameters not identified")
+	// ErrNotConverged reports an iterative estimator that did not reach its
+	// tolerance. No parameters are returned: a half-converged fit is not a fit.
+	ErrNotConverged = errors.New("process: estimator did not converge")
 )
 
 // minObservations is the smallest sample this package will estimate from.
