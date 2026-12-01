@@ -55,6 +55,7 @@ verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-PROCESS-ESTIMATOR` 收口 ✅——`s
   半段压平判稳定性缺失 / 零值拟合不给假可用」；`docs/api-surface.txt` 285 → 300 行。
 - **破坏验证**（临时目录副本，不在共享工作树）：删 `σ²/2` 修正 ⇒ drift 恢复红（误差 0.498）；OU 方差改成 `√Var(e)` ⇒
   波动率红（0.246 对 0.5）；Ljung-Box 恒过 ⇒ 误用用例红；稳定性恒过 ⇒ 突变用例红；逐字节还原后全绿。
+- **发版**：`v0.6.0`（2026-12-01，annotated tag 打在 `main` 上并 push）——与 `KIT-V2-W0-CAPABILITY` 两项 MINOR 一并发出；下游 analytics / core 的 pin 门槛自此为 `v0.6.0`。
 - **挂起 / 外仓项**：`I-V06.P3/P5`（core `pkg/risk/regime.go` 接 OU、失败标「不可用」）与 `I-V06.P4`（`pkg/backtest/provenance.go`
   增估计器版本/窗口/参数）**不在本仓**，见 §二 跨仓指针的重开条件。
 
@@ -65,7 +66,7 @@ verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-PROCESS-ESTIMATOR` 收口 ✅——`s
 |---|---|
 | 契约形状与版本纪律 | `tellurion-contracts:docs/TASKS.md` |
 | core 侧装配与鉴权消费 | `tellurion:docs/TASKS.md` |
-| `I-V06.P3/P5` 消费点（OU 接 `pkg/risk/regime.go`：均值回归过滤 + 失败标「不可用」，不得沿用旧值） | **落点在 core，不在本仓**：`tellurion:pkg/risk/{regime.go,regime_filter.go}`。重开条件：本仓发版含 `statistics/process` 的 MINOR 版本（当前在 `[Unreleased]`，未打 tag）且 core 升 pin 到该版本 |
+| `I-V06.P3/P5` 消费点（OU 接 `pkg/risk/regime.go`：均值回归过滤 + 失败标「不可用」，不得沿用旧值） | **落点在 core，不在本仓**：`tellurion:pkg/risk/{regime.go,regime_filter.go}`。重开条件：本仓已发版 `v0.6.0`（含 `statistics/process`，2026-12-01），core 升 pin 到 ≥ `v0.6.0` 即可开工 |
 | `I-V06.P4` 版本与快照（`pkg/backtest/provenance.go` 增估计器版本 / 窗口 / 参数） | **落点在 core，不在本仓**：`tellurion:pkg/backtest/provenance.go`。重开条件同上（缺版本即拒绝晋级）；本仓只承诺估计器输出可被原样写进快照 |
 | `E-V06-2` 真实数据校准报告 | **落点在 analytics，不在本仓**：`tellurion-analytics:internal/analysis/process_calibration.go` + `reports/v2/E-V06-2/calibration.md`；重开条件 = 本仓估计器与诊断可用 + 有真实数据供给 |
 

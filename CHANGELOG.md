@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [v0.6.0] - 2026-12-01
+
 ### 新增（MINOR：服务令牌的 capability 声明，I-V02.P1）
 
 - **V-02.P1 / E-V02-1（2026-12-01）**：`auth` 包新增 capability 机制——服务令牌除了「是谁」（role）
@@ -44,8 +46,8 @@
   - `Diagnose()` 给 95% 置信区间（OU 用 AR(1) 的 `(a,b)` 协方差矩阵做 Δ 法传播）、残差 Ljung-Box
     （卡方临界值用 Wilson–Hilferty 近似）、分半稳定性；任一项不过 ⇒ `Usable=false`，`Reasons` 里写清是哪一项、超了多少。
   - **谁该跟着动**：`tellurion-analytics`（`I-V14.P2` GARCH/GJR、`E-V06-2` 校准报告）与 `tellurion` core
-    （`I-V06.P3/P4/P5`、`I-V08.P3/P4`）要消费本包，须把 pin 升到**含本条的版本**（本条进 `[Unreleased]`，
-    下一个 MINOR 发版后可用；`v0.5.0` 之前没有这个子包，pin 在 `v0.5.0` 的仓 `go build` 会找不到包）。
+    （`I-V06.P3/P4/P5`、`I-V08.P3/P4`）要消费本包，须把 pin 升到 **`v0.6.0` 或更高**——`v0.5.0` 没有这个子包，
+    停在 `v0.5.0` 的仓 `go build` 会找不到包。
   - 验收：`go test ./statistics/process -run TestParameterRecovery -v`（GBM：drift 0.4959 / vol 0.99402 对真值 0.5 / 1.0；
     OU：θ 1.9623 / μ 1.00227 / σ 0.49222 对真值 2 / 1 / 0.5，容差按理论标准误定，不是零匹配即绿）、
     `-run TestDiagnostics -v`（5 个子场景：区间覆盖真值 / 把 OU 当 GBM 判不可用 / 前后半段回归速度不同判不稳定 /

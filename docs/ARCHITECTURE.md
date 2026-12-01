@@ -21,7 +21,7 @@ verified-by: 2026-12-01 复核（§2 包清单与内部边：新增 `statistics/
 ```
 
 十三包 QT-05-B 已全部落地（2026-10-22）；`auth/httpadapter` 子包由 KT-08 增加（2026-10-25）；
-`statistics/process` 子包由 v2.0 `I-V06.P1/P2` 增加（2026-12-01，GBM/OU 估计与诊断，进 `[Unreleased]` 未打 tag）。
+`statistics/process` 子包由 v2.0 `I-V06.P1/P2` 增加（2026-12-01，GBM/OU 估计与诊断，随 `v0.6.0` 发版）。
 包间**只有六条**同仓内部边，实测（`grep -rn "ruoxizhnya/tellurion-kit/" --include="*.go"`，排除测试与 `tools/`）：
 
 ```
@@ -85,7 +85,7 @@ contracts / core / agent / 各服务（都可以直接 require kit）
 | S2.5（KT-08） | `auth` 的 net/http 适配 + 启动闸，打 `v0.1.1` | ✅ 本仓完成（2026-10-25） |
 | S2.6（KT-09） | `auth.IssueServiceToken` 服务账号 access token，打 `v0.1.2` | ✅ 本仓完成（2026-10-25） |
 | S3（KT-10） | 二期切包前置：`statistics.LogReturns` / `AnnualizeVolatility`、`httpserver.IsLoopbackRemoteAddr`，打 `v0.1.3` | ✅ 本仓完成（2026-10-25）；`LoopbackOnly` gin 中间件留 core |
-| W4（v2.0） | `statistics/process` 子包：GBM/OU 闭式估计 + 诊断（`I-V06.P1/P2`） | ✅ 落码（2026-12-01，进 `[Unreleased]`，未打 tag；`I-V06.P3/P4/P5` 落点在 core，不在本仓） |
+| W4（v2.0） | `statistics/process` 子包：GBM/OU 闭式估计 + 诊断（`I-V06.P1/P2`） | ✅ 落码并随 `v0.6.0` 发版（2026-12-01）；`I-V06.P3/P4/P5` 落点在 core，不在本仓 |
 | QT-17 | agent 用 `kit/db` 自建 `ai.*` | ⬜ |
 
 ## 9. v2.0 目标增量（目标，非现状）

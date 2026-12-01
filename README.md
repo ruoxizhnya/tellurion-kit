@@ -2,7 +2,7 @@
 
 > 5 分钟了解本服务：[SERVICE.md](SERVICE.md)
 
-> module: `github.com/ruoxizhnya/tellurion-kit` ｜ 状态：**S1 落码已完成（QT-05-B，2026-10-22：13 包全部有实现）／已发版 `v0.1.0`（QT-07 ③-S2-a，2026-10-23）／已发版 `v0.1.1`（KT-08，2026-10-25：新增 `auth/httpadapter` 子包）／已发版 `v0.1.2`（KT-09，2026-10-25：`auth.IssueServiceToken`）／已发版 `v0.1.3`（KT-10，2026-10-25：`statistics.LogReturns` / `AnnualizeVolatility`、`httpserver.IsLoopbackRemoteAddr`）／已发版 `v0.1.4`（KT-11，2026-10-25）／已发版 `v0.2.0`（KT-13，2026-11-10：`logging.New` 可注入 logger）／已发版 `v0.3.0`（K4 前置，2026-11-10：`httpserver.FailCode`）／已发版 `v0.4.0`（KIT-DEP-SECURITY-BUMP，2026-11-12：pgx v5.11.0 / x/net v0.60.0 / x/text v0.42.0，`go` 指令抬到 1.26.11）／已发版 `v0.5.0`（KIT-REQUESTID-STDLIB + KIT-SURFACE-FREEZE，2026-11-12：`observability.RequestIDHandler` stdlib 中间件 + 导出面冻结护栏），tag 均在 `main` 上**
+> module: `github.com/ruoxizhnya/tellurion-kit` ｜ 状态：**S1 落码已完成（QT-05-B，2026-10-22：13 包全部有实现）／已发版 `v0.1.0`（QT-07 ③-S2-a，2026-10-23）／已发版 `v0.1.1`（KT-08，2026-10-25：新增 `auth/httpadapter` 子包）／已发版 `v0.1.2`（KT-09，2026-10-25：`auth.IssueServiceToken`）／已发版 `v0.1.3`（KT-10，2026-10-25：`statistics.LogReturns` / `AnnualizeVolatility`、`httpserver.IsLoopbackRemoteAddr`）／已发版 `v0.1.4`（KT-11，2026-10-25）／已发版 `v0.2.0`（KT-13，2026-11-10：`logging.New` 可注入 logger）／已发版 `v0.3.0`（K4 前置，2026-11-10：`httpserver.FailCode`）／已发版 `v0.4.0`（KIT-DEP-SECURITY-BUMP，2026-11-12：pgx v5.11.0 / x/net v0.60.0 / x/text v0.42.0，`go` 指令抬到 1.26.11）／已发版 `v0.5.0`（KIT-REQUESTID-STDLIB + KIT-SURFACE-FREEZE，2026-11-12：`observability.RequestIDHandler` stdlib 中间件 + 导出面冻结护栏）／已发版 **`v0.6.0`**（KIT-V2-W0-CAPABILITY + KIT-V2-W4-PROCESS-ESTIMATOR，2026-12-01：`auth` capability 声明 + `statistics/process` 随机过程估计器子包），tag 均在 `main` 上**
 
 横切工具层：logging · errors · id · decimal · statistics · httpclient · httpserver · auth/authz · observability · clock · sandbox · **db**（仅 connection/migrate/DSN）。**零业务概念**。
 
@@ -10,7 +10,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `logging/` `errors/` `id/` `decimal/` `statistics/` `httpclient/` `httpserver/` `auth/` `auth/httpadapter/` `authz/` `observability/` `clock/` `sandbox/{staticcheck,runner}/` `db/` | **13 个包（QT-05-B 已落地）+ `auth/httpadapter` 子包（KT-08，2026-10-25）+ `statistics/process` 子包（`I-V06.P1/P2`，2026-12-01，进 `[Unreleased]`，还没打 tag）**：逐包「收什么 / 不收什么」在 [`docs/SCOPE.md`](docs/SCOPE.md) §3，对外形状在 [`docs/api-schema.md`](docs/api-schema.md) §1 |
+| `logging/` `errors/` `id/` `decimal/` `statistics/` `httpclient/` `httpserver/` `auth/` `auth/httpadapter/` `authz/` `observability/` `clock/` `sandbox/{staticcheck,runner}/` `db/` | **13 个包（QT-05-B 已落地）+ `auth/httpadapter` 子包（KT-08，2026-10-25）+ `statistics/process` 子包（`I-V06.P1/P2`，`v0.6.0`）**：逐包「收什么 / 不收什么」在 [`docs/SCOPE.md`](docs/SCOPE.md) §3，对外形状在 [`docs/api-schema.md`](docs/api-schema.md) §1 |
 | `docs/` | 本仓文档：台账 / 边界 / 决策 / 归档 —— 从这里进：`docs/README.md` |
 | `docs/SCOPE.md` | **13 包逐包准入 / 禁入清单** + 业务词表 + 依赖方向 + 实测偏差登记（KT-01） |
 | `docs/api-surface.txt` | **导出面冻结基线**：每个导出符号一行形状指纹（签名 / 字段 / 方法集 / 常量字面量），`KIT-SURFACE-FREEZE` |
@@ -89,6 +89,7 @@ TEST_REDIS_URL="redis://127.0.0.1:6379/0" \
 <!-- matrix:begin -->
 | kit 版本 | 状态 | 支持的 contracts（`tellurion-contracts`） | 支持的 core（`tellurion`） | 支持的 agent（`tellurion-agent`） |
 |---|---|---|---|---|
+| `v0.6` | 已发版（`v0.6.0` 2026-12-01：新增 `statistics/process` 子包（GBM/OU 闭式估计 + 诊断，I-V06.P1/P2）与 `auth` capability 声明（I-V02.P1）；**只增不改**，但 `ParseServiceToken` 拒收不带 `capabilities` 的老服务令牌，见 CHANGELOG） | 尚无 require | 待升 pin：core 的 `I-V06.P3/P4/P5`、`I-V08.P3/P4` 要消费 `statistics/process`，须 ≥ `v0.6.0` | 尚无 require |
 | `v0.5` | 已发版（`v0.5.0` 2026-11-12 新增 stdlib `net/http` 版 `observability.RequestIDHandler`；同版并入导出面冻结护栏 `KIT-SURFACE-FREEZE`；只增不改） | 尚无 require | 尚未验证升 pin（本版 2026-11-12 刚发版，消费仓跟升归各自台账） | 尚未验证升 pin（同上） |
 | `v0.4` | 已发版（`v0.4.0` 2026-11-12 底座依赖安全 bump：pgx `v5.11.0` / x/net `v0.60.0` / x/text `v0.42.0`；`go` 指令 1.26.11；只升依赖、导出面无改动） | 尚无 require | 尚未验证升 pin（本版 2026-11-12 刚发版，消费仓跟升归各自台账） | 尚未验证升 pin（同上） |
 | `v0.3` | 已发版（`v0.3.0` 2026-11-10 新增 `httpserver.FailCode` 调用点指定错误码；只增不改） | 尚无 require | 已 require `v0.3.0`（2026-11-10 升 pin 实测 `go.mod`） | 已 require `v0.2.0`（2026-11-10 升 pin 实测 `go.mod`） |
@@ -114,6 +115,11 @@ TEST_REDIS_URL="redis://127.0.0.1:6379/0" \
 `v0.4.0` 已于 **2026-11-12** 发版（`KIT-DEP-SECURITY-BUMP`）：只升依赖、**导出面逐字未动**——pgx `v5.7.3 → v5.11.0`、x/net `v0.55.0 → v0.60.0`、x/text `v0.38.0 → v0.42.0`，`govulncheck ./...` EXIT=0。**唯一需要消费方注意的变化是工具链底线**：x/net v0.60.0 要求 `go >= 1.26.0`，且 stdlib 的安全修复只到 1.26.11，所以本仓 `go` 指令从 `1.25.0` 抬到 `1.26.11`——go.mod 仍写 `go 1.25.x` 的消费方升 pin 后需要 `GOTOOLCHAIN=auto`（默认即 auto）或把本机 / CI 工具链升到 ≥ `1.26.11`，代码不用改。已知残留的 3 条 module 级 advisory（本仓不调用）逐条记在 CHANGELOG 的 `v0.4.0` 节。
 
 `v0.5.0` 已于 **2026-11-12** 发版（`KIT-REQUESTID-STDLIB`）：新增 `observability.RequestIDHandler(next http.Handler) http.Handler`，给用 stdlib `net/http` mux 的服务仓补上 request_id 中间件——入站有 `X-Request-ID` 则透传、无则生成，token 进 request context（`observability.RequestIDFromContext` 取回），出站用同一 context 经 `HTTPTransport` / `WithRequestIDHeader` 传播。**只增不改**：gin 版 `RequestIDMiddleware` 一行未动。同版并入 `KIT-SURFACE-FREEZE` 导出面冻结护栏（`docs/api-surface.txt` + CI 步骤）。
+
+`v0.6.0` 已于 **2026-12-01** 发版（`KIT-V2-W0-CAPABILITY` + `KIT-V2-W4-PROCESS-ESTIMATOR`），两项都是 MINOR、一并发：
+- `auth` 的 **capability 声明**（`IssueServiceTokenWithCapabilities` / `ParseServiceToken` / `Capability`）——白名单闭集，无声明即拒。**含破坏性收紧**：`ParseServiceToken` 拒收 V-02 之前签发、不带 `capabilities` claim 的服务令牌，core 的签发脚本要重签（详见 CHANGELOG `v0.6.0` 节）。
+- `statistics/process` 子包（`FitGBM` / `FitOU` / `Diagnose`）——GBM/OU 闭式估计 + 置信区间 / 残差自相关 / 分半稳定性；不可识别一律 `ErrNotIdentified`，不返回看起来合理的参数。
+- **消费方口径**：`tellurion-analytics`（`I-V14.P2` / `E-V06-2`）与 `tellurion` core（`I-V06.P3/P4/P5`、`I-V08.P3/P4`）要用新子包，pin 必须 ≥ `v0.6.0`；停在 `v0.5.0` 会 `go build` 找不到该包。导出面基线 `docs/api-surface.txt` 285 → 300 行。
 
 ## 发版流程
 
