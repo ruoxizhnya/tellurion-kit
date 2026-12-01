@@ -85,7 +85,10 @@ verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-HMM-ESTIMATOR` 收口 ✅——`stati
 - **破坏验证**（`%TEMP%` 副本，不在共享工作树）：窗口终点改成 `len(observations)` ⇒ 历史窗用例红；滤波加入 backward
   项 ⇒ 逐位一致用例红；丢掉 `converged` 判定 ⇒ 不收敛用例红；漂移阈值恒过 ⇒ 稳定性用例红；状态数判据写死 2 档 ⇒
   参数恢复用例红。五条全 KILLED，`hmm.go` 还原后 SHA256 与基线一致；证据 `reports/v2/E-V08-2/mutation-kit.log`。
-- **发版**：`v0.7.0`（2026-12-01，annotated tag 打在 `main` 上并 push）；下游 core `I-V08.P3/P4` 与 analytics `E-V08-3` 的 pin 门槛自此为 `v0.7.0`。
+- **发版**：`v0.7.0`（2026-12-01，annotated tag 打在 `main` 上并 push；tag 对象 `98cbba3` → commit `85c5150`）。
+  可解析实测：`git ls-remote --tags origin` 见 `refs/tags/v0.7.0` 与 `^{}`（= `85c5150`）、`go list -m …@v0.7.0` 命中、
+  `GOPROXY=direct go list -m -versions` 列出到 `v0.7.0`、仓外临时模块 `go get …@v0.7.0` 后 `go run` 成功调 `FitHMM`/`Filter`。
+  下游 core `I-V08.P3/P4` 与 analytics `E-V08-3` 的 pin 门槛自此为 `v0.7.0`。
 - **挂起 / 外仓项**：`I-V08.P1/P3/P4`（core）与 `P5`（analytics）**不在本仓**，见 §二 跨仓指针的重开条件。
 
 
