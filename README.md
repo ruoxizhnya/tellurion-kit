@@ -10,7 +10,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `logging/` `errors/` `id/` `decimal/` `statistics/` `httpclient/` `httpserver/` `auth/` `auth/httpadapter/` `authz/` `observability/` `clock/` `sandbox/{staticcheck,runner}/` `db/` | **13 个包（QT-05-B 已落地）+ `auth/httpadapter` 子包（KT-08，2026-10-25）**：逐包「收什么 / 不收什么」在 [`docs/SCOPE.md`](docs/SCOPE.md) §3，对外形状在 [`docs/api-schema.md`](docs/api-schema.md) §1 |
+| `logging/` `errors/` `id/` `decimal/` `statistics/` `httpclient/` `httpserver/` `auth/` `auth/httpadapter/` `authz/` `observability/` `clock/` `sandbox/{staticcheck,runner}/` `db/` | **13 个包（QT-05-B 已落地）+ `auth/httpadapter` 子包（KT-08，2026-10-25）+ `statistics/process` 子包（`I-V06.P1/P2`，2026-12-01，进 `[Unreleased]`，还没打 tag）**：逐包「收什么 / 不收什么」在 [`docs/SCOPE.md`](docs/SCOPE.md) §3，对外形状在 [`docs/api-schema.md`](docs/api-schema.md) §1 |
 | `docs/` | 本仓文档：台账 / 边界 / 决策 / 归档 —— 从这里进：`docs/README.md` |
 | `docs/SCOPE.md` | **13 包逐包准入 / 禁入清单** + 业务词表 + 依赖方向 + 实测偏差登记（KT-01） |
 | `docs/api-surface.txt` | **导出面冻结基线**：每个导出符号一行形状指纹（签名 / 字段 / 方法集 / 常量字面量），`KIT-SURFACE-FREEZE` |

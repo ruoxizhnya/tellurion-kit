@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-11-12
-verified-by: 真相源粒度对齐（2026-11-12：把"唯一真相源"改为按粒度分层——人读语义归本文、符号形状归 `api-surface.txt`、包边界归 `SCOPE.md`、版本归属归 README 矩阵 + CHANGELOG；同步 `check_surface_freeze` 红文案与 AGENTS/docs/README 的登记落点）
+last-verified: 2026-12-01
+verified-by: 新增包（2026-12-01）：§1 增 `statistics/process` 行（v2.0 `I-V06.P1/P2`：GBM/OU 估计 + 诊断，纯数值层），§2 增估计器 fail-closed 三个哨兵；符号形状以 `api-surface.txt` 为准。此前：真相源粒度对齐（2026-11-12：把"唯一真相源"改为按粒度分层——人读语义归本文、符号形状归 `api-surface.txt`、包边界归 `SCOPE.md`、版本归属归 README 矩阵 + CHANGELOG；同步 `check_surface_freeze` 红文案与 AGENTS/docs/README 的登记落点）
 ---
 
 # API Schema — tellurion-kit
@@ -28,6 +28,7 @@ verified-by: 真相源粒度对齐（2026-11-12：把"唯一真相源"改为按�
 | `id` | 与域无关的 ID：`JobID` / `SubscriptionID` | job_id / 订阅 id | ✅ 已落地；**`OrderID` 不在本仓**（交易域，SCOPE §5 #1）；UUIDv7 生成器是包内机制，**未导出通用入口** |
 | `decimal` | 定点小数（scale ≤ 18、`Round(scale)`、`Div(a, b, resultScale)`） | 价格与金额（禁止 float 做钱） | ✅ 已落地；`Div` 的舍入口径：**四舍五入（half away from zero）**——余数超过**或恰好等于**半个单位都向远离零进位，与 `Round` 同口径（KT-03 ② 裁决，2026-10-23）。`resultScale` 小于被除数 scale 时定标走**分母侧**（被除数低位数字活到舍入步，`2.5 / 1` 在 scale 0 答 `3`）；任何定标步越界返回 `ErrOverflow`，不静默截断也不静默跳乘（KT-06，2026-10-23）。按 README，舍入口径属 MAJOR 语义 |
 | `statistics` | 均值 / 方差 / 标准差 / 相关 / 分位 / 回归 / 排名 / z 分数 + **`LogReturns` / `AnnualizeVolatility`**（公式型，参数与周期数全由调用方显式传入） | 指标计算 | ✅ 已落地；**只收纯数学与公式**——参数显式、无内置年化窗口或收益约定；夏普 / 回撤等复合口径留 core（SCOPE §5 #2，KT-10 / 裁-18 改判） |
+| `statistics/process` | 随机过程的参数估计与诊断（纯数值层）：`FitGBM(prices, dt)` / `FitOU(series, dt)` 给闭式高斯极大似然参数 + `LogLikelihood` + `Residuals()`；`Diagnose()` 给逐参数 95% 置信区间、残差 Ljung-Box、分半稳定性，并用 `Usable` / `Reasons` 给出**能不能用**的判定。`dt` 与全部参数由调用方显式传入，结果全是 `float64` / `int` + JSON tag，可直接进报告 | 下游的分布层消费（波动率路径生成、均值回归过滤、稳定性研究） | ✅ 已落地（v2.0 `I-V06.P1/P2`，2026-12-01）；**只收数值层**——不解释结果、不带业务命名；HMM 估计器是包内后续切片（`I-V08.P2`），Hawkes 随 `V-07` 挂起；GARCH/GJR 归 analytics `I-V14.P2`，本包不提供 |
 | `httpclient` | 带超时 / 重试的客户端 + 统一 JSON 解码 | 服务间调用 | ✅ 已落地；**熔断未提供**（今天没有 breaker，别按"有熔断"编码）；**4xx 返回 `*errors.AppError`**，`err == nil` 只代表 2xx/3xx（口径见 §3） |
 | `httpserver` | 统一错误响应（`AppError` + 状态码↔错误码映射）、CORS、gin 模式、**回环来源判据 `IsLoopbackRemoteAddr`**（只看 `RemoteAddr`，不信 `X-Forwarded-For`） | 各服务 HTTP 面；insecure 模式的逐请求来源判定 | ✅ 已落地（同上）；KT-10 只迁判据，**`LoopbackOnly` gin 中间件与 403 文案仍留 core**（应用层装配口径） |
 | `auth` | token 签发 / 解析 / 刷新、**服务账号 access token 签发（`IssueServiceToken(subject, role, ttl)`）**、bcrypt、claims、gin 中间件 | API 保护（认证） | ✅ 已落地；**只收机制**——`users` / `audit_logs` 的 SQL 与角色语义留 core，身份回读经 `IdentityLoader` 端口（SCOPE §5 #3）；服务账号签发见 KT-09（2026-10-25）；**`role=service` 的 token 免 `int64` subject 校验**见 KT-11 / `v0.1.4`（2026-10-25）。 |
@@ -79,6 +80,10 @@ verified-by: 真相源粒度对齐（2026-11-12：把"唯一真相源"改为按�
   正是 KT-09 当初缺的那条「签发侧绿、消费侧没人测」的缝）。消费方需**升 pin 到 `v0.1.4`** 才生效；未升 pin 的部署继续 401。
 - **DB 配置 fail-closed**：`db.BuildDSN` 对 `${...}` 占位符、空用户名、空密码**当场报错**，不把「连不上」留到第一次查询。
 - **迁移 fail-closed**：`db.Migrate` 遇错即停并报出是第几条语句（1 起），不吞错、不续跑；空白语句跳过。
+- **估计器 fail-closed（`statistics/process`）**：三个哨兵用 `errors.Is` 分支——`ErrInvalidInput`（非有限值 / 非正价格 / `dt ≤ 0`）、
+  `ErrInsufficientData`（少于 30 个观测或点对）、`ErrNotIdentified`（常量序列、自回归系数 b ≥ 1 的单位根 / 爆炸序列、b ≤ 0、不可识别的方差）。
+  它们**不是** `AppError`，不映射 HTTP 码。调用方不许把估计失败降级成「默认参数」或沿用上一次的值：要么换数据窗口，要么在报告里落「不可用」并写明原因。
+  诊断侧同理——`Diagnose()` 不返回 error，但 `Usable == false` 时 `Reasons` 必须被下游原样引用，不得只看点估计。
 
 ## 3. 幂等性与重试
 

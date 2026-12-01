@@ -28,6 +28,34 @@
   - 破坏验证：去掉 `ParseServiceToken` 里「无声明即拒」那一段 ⇒ `TestServiceToken` 红；逐字节还原
     （SHA256 一致）后复绿。基线：`docs/api-surface.txt` 随本条 `-update`（273 → 285 行指纹）。
 
+### 新增（MINOR：随机过程估计器子包 `statistics/process`，I-V06.P1/P2）
+
+- **V-06.P1/P2 / E-V06-1（2026-12-01）**：新增子包 `statistics/process`——GBM 与 OU 的参数估计与诊断，
+  是 `v2-0-implementation-design.md` §V-06 点名的 kit 侧落点（W4）。**只增不改**：父包 `statistics` 一行未动。
+  - 新导出：`FitGBM(prices []float64, dt float64) (GBMFit, error)`、`FitOU(series []float64, dt float64) (OUFit, error)`、
+    `GBMFit` / `OUFit`（`Drift` / `Volatility` / `MeanReversion` / `LongRunMean` / `Dt` / `SampleSize` / `LogLikelihood`）、
+    `(*).Residuals()`、`(*).Diagnose() (Diagnostics)`、`Diagnostics`（`Usable` / `Reasons` / `Intervals` / `Autocorrelation` / `Stability`）、
+    `ParameterInterval`、`Autocorrelation`、`Stability`，以及哨兵 `ErrInvalidInput` / `ErrInsufficientData` / `ErrNotIdentified`。
+  - 估计口径是**闭式**而非迭代：GBM 用对数收益的高斯 MLE（`σ = s/√dt`、`μ = mean/dt + σ²/2`，σ²/2 修正显式保留）；
+    OU 用 AR(1) 精确离散化反解（`b = exp(-θ·dt)`、`a = μ(1-b)`、`σ² = 2θ·Var(e)/(1-b²)`）。
+    `dt` 由调用方显式传入——不内置年化窗口、交易日历或「一步 = 一天」的约定。
+  - 不可识别一律报错：常量序列、`b ≥ 1` 的单位根 / 爆炸序列、`b ≤ 0`、方差不可识别 ⇒ `ErrNotIdentified`，
+    不返回看起来合理的参数（SCOPE §3 的禁入项）。
+  - `Diagnose()` 给 95% 置信区间（OU 用 AR(1) 的 `(a,b)` 协方差矩阵做 Δ 法传播）、残差 Ljung-Box
+    （卡方临界值用 Wilson–Hilferty 近似）、分半稳定性；任一项不过 ⇒ `Usable=false`，`Reasons` 里写清是哪一项、超了多少。
+  - **谁该跟着动**：`tellurion-analytics`（`I-V14.P2` GARCH/GJR、`E-V06-2` 校准报告）与 `tellurion` core
+    （`I-V06.P3/P4/P5`、`I-V08.P3/P4`）要消费本包，须把 pin 升到**含本条的版本**（本条进 `[Unreleased]`，
+    下一个 MINOR 发版后可用；`v0.5.0` 之前没有这个子包，pin 在 `v0.5.0` 的仓 `go build` 会找不到包）。
+  - 验收：`go test ./statistics/process -run TestParameterRecovery -v`（GBM：drift 0.4959 / vol 0.99402 对真值 0.5 / 1.0；
+    OU：θ 1.9623 / μ 1.00227 / σ 0.49222 对真值 2 / 1 / 0.5，容差按理论标准误定，不是零匹配即绿）、
+    `-run TestDiagnostics -v`（5 个子场景：区间覆盖真值 / 把 OU 当 GBM 判不可用 / 前后半段回归速度不同判不稳定 /
+    半段压平判稳定性缺失 / 零值拟合不给假可用）。全包覆盖 92.1%。
+  - 破坏验证（临时目录副本，不在共享工作树）：删 `σ²/2` 修正 ⇒ drift 恢复红（误差 0.498）；把 OU 方差改成
+    `sqrt(Var(e))` ⇒ 波动率红（0.246 对 0.5）；Ljung-Box 恒过 ⇒ 误用用例红；稳定性恒过 ⇒ 突变用例红；逐字节还原后全绿。
+  - 基线：`docs/api-surface.txt` 随本条 `-update`（285 → 300 行指纹），`docs/SCOPE.md` §3 `statistics` 行同步子包准入。
+  - 未覆盖（如实登记）：`I-V06.P3/P4/P5`（`pkg/risk/regime.go` 接 OU、`pkg/backtest` 的 GBM 基准与版本快照）落点在 core，
+    不在本仓；HMM 估计器随 `I-V08.P2`、Hawkes 随 `V-07`（⏸）另做。
+
 ## [v0.5.0] - 2026-11-12
 
 ### 新增（MINOR：stdlib `net/http` 版 request_id 中间件）

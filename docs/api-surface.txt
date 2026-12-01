@@ -283,3 +283,18 @@ statistics/Sum([]float64) float64
 statistics/Variance([]float64, bool) float64
 statistics/VarianceFromMean([]float64, float64, bool) float64
 statistics/ZScore([]float64) []float64
+statistics/process/Autocorrelation struct{Lags []int; Values []float64; Statistic float64; Critical float64; Pass bool}
+statistics/process/Diagnostics struct{Usable bool; Reasons []string; Intervals []ParameterInterval; Autocorrelation Autocorrelation; Stability Stability}
+statistics/process/ErrInsufficientData = errors.New("process: insufficient observations")
+statistics/process/ErrInvalidInput = errors.New("process: invalid input")
+statistics/process/ErrNotIdentified = errors.New("process: parameters not identified")
+statistics/process/FitGBM([]float64, float64) (GBMFit, error)
+statistics/process/FitOU([]float64, float64) (OUFit, error)
+statistics/process/GBMFit struct{Drift float64; Volatility float64; Dt float64; SampleSize int; LogLikelihood float64; returns []float64; meanReturn float64; stdDevReturn float64}
+statistics/process/GBMFit.Diagnose() Diagnostics
+statistics/process/GBMFit.Residuals() []float64
+statistics/process/OUFit struct{MeanReversion float64; LongRunMean float64; Volatility float64; Dt float64; SampleSize int; LogLikelihood float64; series []float64; ols ar1Fit}
+statistics/process/OUFit.Diagnose() Diagnostics
+statistics/process/OUFit.Residuals() []float64
+statistics/process/ParameterInterval struct{Name string; Estimate float64; StdErr float64; Lower float64; Upper float64}
+statistics/process/Stability struct{Parameter string; FirstHalf float64; SecondHalf float64; GapInSEs float64; Pass bool}

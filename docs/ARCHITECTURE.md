@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-11-30
-verified-by: 2026-11-30 文档复核（新增 v2 目标指针 / 目标增量节与本次治理修复；仅文档复核，未重验代码现状）；此前：KT-08 / KT-09 / KT-10 落地（§8 分期表补 S2.5 / S2.6 / S3 三行；§2 包清单与内部边未变）
+last-verified: 2026-12-01
+verified-by: 2026-12-01 复核（§2 包清单与内部边：新增 `statistics/process` 子包与 `process → statistics` 父子包复用边，实测 grep 复核；§8 增 W4 行；§9 v2.0 目标增量按 `v2-0-implementation-design.md` §V-06 订正为「除外一处无增量」）；此前：2026-11-30 文档复核（新增 v2 目标指针 / 目标增量节与本次治理修复；仅文档复核，未重验代码现状）；KT-08 / KT-09 / KT-10 落地（§8 分期表补 S2.5 / S2.6 / S3 三行；§2 包清单与内部边未变）
 ---
 
 # 架构 — tellurion-kit
@@ -15,17 +15,19 @@ verified-by: 2026-11-30 文档复核（新增 v2 目标指针 / 目标增量节�
 ```
 （依赖图底座：不 import 任何仓外内部模块）
 
-  logging · errors · id · decimal · statistics
+  logging · errors · id · decimal · statistics（含 process 子包）
   httpclient · httpserver · auth/authz · observability
   clock · sandbox(staticcheck/runner) · db(connection/migrate/DSN)
 ```
 
-十三包 QT-05-B 已全部落地（2026-10-22）；`auth/httpadapter` 子包由 KT-08 增加（2026-10-25）。包间**只有五条**同仓内部边，实测（`grep -rn "ruoxizhnya/tellurion-kit/" --include="*.go"`，排除测试与 `tools/`）：
+十三包 QT-05-B 已全部落地（2026-10-22）；`auth/httpadapter` 子包由 KT-08 增加（2026-10-25）；
+`statistics/process` 子包由 v2.0 `I-V06.P1/P2` 增加（2026-12-01，GBM/OU 估计与诊断，进 `[Unreleased]` 未打 tag）。
+包间**只有六条**同仓内部边，实测（`grep -rn "ruoxizhnya/tellurion-kit/" --include="*.go"`，排除测试与 `tools/`）：
 
 ```
-httpclient → logging · errors      httpserver → errors      authz → auth      auth/httpadapter → auth
+httpclient → logging · errors      httpserver → errors      authz → auth      auth/httpadapter → auth      statistics/process → statistics
 ```
-（`httpclient → errors` 由 KT-04 增加，理由见 [ADR 0002](adr/0002-httpclient-4xx-作为错误.md)；`auth/httpadapter → auth` 由 KT-08 增加，理由见 [ADR 0003](adr/0003-auth-net-http-适配子包.md)。）
+（`httpclient → errors` 由 KT-04 增加，理由见 [ADR 0002](adr/0002-httpclient-4xx-作为错误.md)；`auth/httpadapter → auth` 由 KT-08 增加，理由见 [ADR 0003](adr/0003-auth-net-http-适配子包.md)；`statistics/process → statistics` 是**同一顶层包的父子复用**（子包直接调 `LogReturns` 而不是复制一份公式），不新增跨包耦合方向。）
 
 再加一条就是新耦合，要在 ADR 里留账（判据与出处见 [`SCOPE.md`](SCOPE.md) §3 的「kit 内允许依赖」列与 §4）。
 
@@ -83,12 +85,17 @@ contracts / core / agent / 各服务（都可以直接 require kit）
 | S2.5（KT-08） | `auth` 的 net/http 适配 + 启动闸，打 `v0.1.1` | ✅ 本仓完成（2026-10-25） |
 | S2.6（KT-09） | `auth.IssueServiceToken` 服务账号 access token，打 `v0.1.2` | ✅ 本仓完成（2026-10-25） |
 | S3（KT-10） | 二期切包前置：`statistics.LogReturns` / `AnnualizeVolatility`、`httpserver.IsLoopbackRemoteAddr`，打 `v0.1.3` | ✅ 本仓完成（2026-10-25）；`LoopbackOnly` gin 中间件留 core |
+| W4（v2.0） | `statistics/process` 子包：GBM/OU 闭式估计 + 诊断（`I-V06.P1/P2`） | ✅ 落码（2026-12-01，进 `[Unreleased]`，未打 tag；`I-V06.P3/P4/P5` 落点在 core，不在本仓） |
 | QT-17 | agent 用 `kit/db` 自建 `ai.*` | ⬜ |
 
 ## 9. v2.0 目标增量（目标，非现状）
 
 > 本节只记**本仓在 v2.0 中会多做什么**，是目标而非现状；现行行为以上文与三份契约为准。v2.0 的唯一目标真相在 `tellurion-docs:docs/design/v2-0-target-architecture.md`，本仓不复制其正文；施工只认 `tellurion:docs/TASKS.md` 的工单，所需 ADR 未 `Accepted` 前不得当成已批准，未触发不建设。（2026-11-30 增补）
 
-- **本仓增量**：**无 v2.0 目标增量**；继续零业务概念。
-- **门禁关联**：无。
+- **本仓增量**：**一处，2026-12-01 补记**——`statistics/process`（GBM/OU 闭式估计 + 诊断，见 §8 的 W4 行）。
+  订正说明：`v2-0-target-architecture.md` §4 的「kit 无 v2.0 目标增量」写于实现设计定稿之前；后续
+  `v2-0-implementation-design.md` §V-06 把 `I-V06.P1/P2` 的落点明确定在本仓，故以实现设计为准。本条仍是纯数值层，
+  不含任何业务概念。
+- **门禁关联**：`E-V06-1`（参数恢复，`go test ./statistics/process -run TestParameterRecovery -v`）；
+  `E-V06-2`（真实数据校准报告）的落点在 analytics，本仓只提供被校准的估计器与诊断输出。
 - **不变边界**：不加业务概念、不加表结构，不因 v2.0 放宽依赖规则。

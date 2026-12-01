@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-11-11
-verified-by: 代码-文档对齐审计（2026-11-11：v0.2.0 `logging.New` / v0.3.0 `httpserver.FailCode` 均为包内增量，未改任何包的准入边界，`check_scope` 绿）；KT-09 / KT-10 落地（§3 `auth` / `statistics` / `httpserver` 行同步导出面；§5 偏差 #2 由裁-18 改判）
+last-verified: 2026-12-01
+verified-by: v2.0 `I-V06.P1/P2` 落地（2026-12-01）：§3 `statistics` 行新增子包 `statistics/process` 的准入/禁入与 `process → statistics` 父子包依赖；`check_scope` 绿（17 个库包已扫 / SCOPE 登记 13 个顶层包，子包按顶层包登记口径覆盖）。此前：2026-11-11 代码-文档对齐审计（v0.2.0 `logging.New` / v0.3.0 `httpserver.FailCode` 均为包内增量，未改任何包的准入边界，`check_scope` 绿）；KT-09 / KT-10 落地（§3 `auth` / `statistics` / `httpserver` 行同步导出面；§5 偏差 #2 由裁-18 改判）
 ---
 
 # SCOPE — kit 的逐包准入 / 禁入清单
@@ -69,7 +69,7 @@ verified-by: 代码-文档对齐审计（2026-11-11：v0.2.0 `logging.New` / v0.
 | `errors` | 错误包装（`Wrap`/`Wrapf`）、分类码（internal / invalid input / not found / conflict / unavailable / timeout）、`errors.Is` 友好形状 | **业务错误码语义**（`ErrFillTimingMismatch` 这类具体判定属 contracts/core）；把某类业务失败降格成通用码 | — | `pkg/errors`（9 个 `ErrCode*`，stdlib-only ✅；`ErrCodeDataQuality` 是边缘名，见 §5 偏差 #6） |
 | `id` | 与域无关的 ID 类型与生成器（UUIDv7、job id、订阅 id） | **交易对象 ID**（`OrderID` 这类：它的存在就意味着订单域进了底座）；带业务前缀的编码规则 | — | `pkg/id/order.go`（`OrderID`/`JobID`/`SubscriptionID`）——`OrderID` 命中词表，见 §5 偏差 #1 |
 | `decimal` | 定点数运算、舍入模式、精度与 scale、JSON 编解码 | **费率模型 / 价格档位 / 单位换算规则**（`fees` 留 core）；任何「按 A 股规则取整」的语义 | — | `pkg/decimal`（`Decimal` + 12 个构造/运算，stdlib-only ✅，最干净的候选） |
-| `statistics` | 纯数学：均值 / 方差 / 标准差 / 相关 / 分位 / 回归 / 排名 / z 分数；**两个公式型 helper**（`LogReturns` / `AnnualizeVolatility`，参数与周期数全由调用方显式传入，无内置年化窗口或收益约定） | **复合金融口径**（夏普、回撤定义、收益率序列的业务含义）；内置年化窗口 / 收益率约定；参数名或文档里携带策略语义 | — | `pkg/statistics`（5 文件；`LogReturns` / `AnnualizeVolatility` 已由 **KT-10 / 裁-18** 逐字迁入本仓，见 §5 偏差 #2） |
+| `statistics` | 纯数学：均值 / 方差 / 标准差 / 相关 / 分位 / 回归 / 排名 / z 分数；**两个公式型 helper**（`LogReturns` / `AnnualizeVolatility`，参数与周期数全由调用方显式传入，无内置年化窗口或收益约定）；**子包 `statistics/process`**：随机过程的参数估计与诊断——GBM / OU 的闭式高斯极大似然估计（`FitGBM` / `FitOU`）、95% 置信区间、残差 Ljung-Box、分半稳定性与「可用 / 不可用」判定，采样步长 `dt` 与全部参数由调用方显式传入 | **复合金融口径**（夏普、回撤定义、收益率序列的业务含义）；内置年化窗口 / 收益率约定；交易日历或「一步 = 一天」这类隐含约定；参数名或文档里携带策略语义；把「估不出来」返回成一个看起来合理的数字（不可识别必须报错） | `process → statistics`（子包复用父包的 `LogReturns`，同一顶层包内的父子关系，不新增跨包耦合方向） | `pkg/statistics`（5 文件；`LogReturns` / `AnnualizeVolatility` 已由 **KT-10 / 裁-18** 逐字迁入本仓，见 §5 偏差 #2）；`statistics/process` 由 v2.0 `I-V06.P1/P2` 新建（`v2-0-implementation-design.md` §V-06，W4），`I-V06.P4/P5` 的消费点不在本仓 |
 | `httpclient` | 客户端形状：请求 / 响应包装、超时与重试的通用机制、JSON 解码、4xx → `*errors.AppError` 的映射 | 具体上游的 endpoint 表（tushare / eastmoney 的接口名与参数是数据服务的事）；鉴权凭证的持有与下发 | logging · errors | `pkg/httpclient/client.go`（→ `pkg/logging` / `pkg/errors`，两包同仓后是**同仓内部 import**，允许 ✅；`→ errors` 由 KT-04 增加） |
 | `httpserver` | gin 骨架：CORS、错误中间件、AppError → status 映射、运行模式配置；**回环来源判据** `IsLoopbackRemoteAddr`（只看 `RemoteAddr`，不信 `X-Forwarded-For`） | **路由清单与业务端点**（`/api/backtest` 这种路径表属 core / agent）；把某个 handler 的语义写进中间件；**`LoopbackOnly` gin 中间件与 403 文案**（应用层装配口径，core 保留） | errors | `pkg/httpserver`（cors / errors / ginmode，→ `pkg/errors` 同仓内部 ✅）；`IsLoopbackRemoteAddr` 由 **KT-10 / 裁-18** 迁入，`LoopbackOnly` 留 core |
 | `auth` | 认证机制本身：token 签发 / 解析 / 刷新、**服务账号 access token 签发（`IssueServiceToken`：只 access、无 refresh、角色字符串不透明）**、bcrypt 成本、claims 形状、gin 中间件；**子包 `auth/httpadapter`**：net/http 适配（Bearer → `Parse` → 拒 `kind != access` → 角色 any-of，401/403 哨兵）、启动闸 `DecideStartup`、`Policy`（route key → Public / AnyAuthenticated / Roles，未声明变更路由 fail-closed 403） | **表结构 SQL**（`users` / `audit_logs` 的建表与读写）；角色语义与业务权限的绑定关系；任何直连业务表；`httpadapter` **不得 import gin** | `httpadapter → auth`（子包复用父包的 token 机制） | `pkg/auth`（含 `pgxpool` 与 10 处 `users`/`audit_logs` SQL）——**今天不是 kit 形状**，见 §5 偏差 #3 |
